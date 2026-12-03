@@ -103,9 +103,8 @@ or the member, mod, owner, paid or join color for those rows. If
 
 ### Layout
 
-The renderer handles stacked and scrolling display modes, the
-name-on-top setting, and lifetime fade-out (`.cs-row.fade-out`).
-The theme supplies the visual styling for those states.
+The renderer stacks new rows beneath earlier messages and applies lifetime fade-out (`.cs-row.fade-out`).
+Templates can use CSS to lay out each row, including the username and message.
 
 ## OneComme templates
 

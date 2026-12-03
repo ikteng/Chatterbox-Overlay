@@ -11,7 +11,7 @@ Both platforms also surface non-text chat events — Twitch subs/resubs/gift sub
 
 Both normalize chat and events and send them over a local WebSocket to the control panel and the transparent OBS browser sources.
 
-The overlay's look comes from a **template**. Four matching chat and alert styles ship built in (Soft Pop, Broadcast, Studio, and Arcade), and you can import your own chat template as a ZIP. Built-in chat styles also support scrolling (Danmaku-style) messages.
+Chatterbox includes a plain default chat overlay and alert box. You can also import ZIP templates and standalone CSS files to control their appearance and layout.
 
 ## Setup
 
@@ -35,15 +35,17 @@ The packaged app (`dist/ChatterboxOverlay.exe`) opens its own native window via 
 
 - **Overview** shows incoming chat and stream events, connection status, and both OBS URLs. Filter the feed by platform or clear the view locally.
 - **Connections** accepts a Twitch channel name or URL and a YouTube live video URL or ID. The panel remembers the last submitted source in the current browser.
-- **Chat overlay** includes built-in and imported templates, an automatic sample feed, stacked or scrolling chat, and message limits and timing.
-- **Alerts** includes matching themes, automatic silent samples, a manual sound test, and duration and sound controls.
+- **Chat overlay** includes the default and imported templates, an automatic sample feed, and message limits and timing.
+- **Alerts** includes automatic silent samples, a manual sound test, and duration and sound controls.
 - **Filters** supports blocked words and usernames plus TXT import and export.
 
 Use **Save settings** on each editor to apply its changes. Saved settings persist across app restarts.
 
 ## Custom templates
 
-Import a ZIP from **Chat overlay**, or copy a folder into `templates/`. Three kinds of template work:
+In **Chat overlay**, drag template ZIPs or standalone CSS files into the drop area or use **Browse files**. You can import multiple files at once. Use ZIP for templates that include HTML or other assets, and extract template collections before importing their individual ZIPs. You can also copy a template folder into `templates/`.
+
+Three kinds of template work:
 
 - **CSS-only themes**: `manifest.json` + `style.css`. The app supplies the page and the `.cs-row` markup.
 - **OneComme (わんコメ) templates**: import the OneComme template `.zip` as it is. Its `../__origin/js/onesdk.js` is answered by Chatterbox's OneSDK shim, so it receives YouTube and Twitch chat from this app with no changes. No `manifest.json` is needed.
@@ -51,7 +53,13 @@ Import a ZIP from **Chat overlay**, or copy a folder into `templates/`. Three ki
 
 The CSS-only markup and variables match the chat_skins OneComme templates, so a chat_skins `style.css` also works as a CSS-only theme. See [public/templates-bundled/THEME_AUTHORING.md](public/templates-bundled/THEME_AUTHORING.md) for the markup, the variables and what the OneSDK shim supports.
 
-Imported templates can be deleted from the gallery at any time (except the one currently selected).
+Use **Delete** below an imported template to remove it. If it is active in OBS, Chatterbox switches to **Default chat**.
+
+### Alert templates
+
+In **Alerts**, drop a standalone CSS file or a ZIP with `style.css` and any supporting assets. The CSS styles Chatterbox's alert box, including `.alert-card`, `.alert-icon`, `.alert-title`, `.alert-main`, and `.alert-sub`. A ZIP can include an optional `manifest.json` with a display name.
+
+Select the imported template to try it in the preview, then click **Save settings** to apply it to the existing OBS alert URL. Deleting an active alert template switches to **Default alerts**.
 
 ## Using in OBS
 
@@ -59,9 +67,9 @@ Imported templates can be deleted from the gallery at any time (except the one c
 2. In **Overview**, go to **Add to OBS** and copy the **Chat overlay** URL.
 3. In OBS, add a **Browser Source** and paste the URL. Repeat with the **Alert box** URL if you want stream alerts.
 
-The chat URL follows the selected template when you save it. Existing direct template URLs still open their specific templates.
+The chat URL follows the selected template when you save it. URLs for previously bundled styles open the default chat.
 
-Built-in overlays use local assets and system fonts by default. Add `?fonts=1` to the chat URL to load the web font declared by your chosen theme. Imported HTML and CSS can load their own resources.
+The default overlays use system fonts. Add `?fonts=1` to the chat URL to load the web font declared by an imported CSS template. Imported HTML and CSS can also load their own resources.
 
 ## Filtering (NG words / users)
 
