@@ -79,11 +79,17 @@
           <div class="page-heading"><h1>Chat overlay</h1><p>Choose how viewer messages look in OBS.</p></div>
           <div class="editor-grid">
             <form class="panel editor" id="chat-settings">
-              <div class="panel-heading"><div><h2>Appearance</h2><p>Choose a template or import a ZIP.</p></div><button type="button" class="secondary" id="btn-import-template"><span class="btn-label">Import ZIP</span></button><input type="file" id="template-file-input" accept=".zip" hidden /></div>
+              <div id="chat-template-editor">
+              <div class="panel-heading"><div><h2>Chat template</h2><p>Choose a template to preview it.</p></div></div>
+              <div class="template-dropzone" id="template-dropzone">
+                <div><strong>Drop template files here</strong><p id="template-file-types">Individual template ZIPs or standalone CSS files.</p></div>
+                <button type="button" class="secondary" id="btn-import-template" aria-describedby="template-file-types" disabled>Browse files</button>
+                <input type="file" id="template-file-input" accept=".zip,.css" multiple hidden />
+              </div>
+              <p class="template-import-note" id="template-import-note" role="status"></p>
               <div class="theme-gallery" id="theme-gallery" aria-label="Chat templates"></div>
+              </div>
               <div class="field-grid">
-                <div><label for="opt-mode">Display mode</label><select id="opt-mode"><option value="stacked">Stacked chat</option><option value="scroll">Scrolling (Danmaku)</option></select></div>
-                <div><label for="opt-name-layout">Username position</label><select id="opt-name-layout"><option value="inline">Next to the message</option><option value="top">Above the message</option></select></div>
                 <div><label for="opt-max">Message limit</label><input type="number" id="opt-max" min="1" max="100" step="1" required value="20" /></div>
                 <div><label for="opt-lifetime">Hide messages after</label><input type="number" id="opt-lifetime" min="0" step="any" required value="0" aria-describedby="lifetime-hint" /><small id="lifetime-hint">Seconds · 0 keeps messages visible</small></div>
               </div>
@@ -106,12 +112,18 @@
           <div class="page-heading"><h1>Alerts</h1><p>Customize the notification shown for subscriptions, raids, memberships, and other supported events.</p></div>
           <div class="editor-grid">
             <form class="panel editor" id="alert-settings">
-              <div class="panel-heading"><div><h2>Appearance</h2><p>Choose an alert style.</p></div></div>
-              <div class="theme-gallery" id="alert-theme-gallery" aria-label="Alert themes"></div>
-              <div class="field-grid">
-                <div><label for="opt-alert-layout">Icon position</label><select id="opt-alert-layout"><option value="side">Beside the text</option><option value="stacked">Above the text</option><option value="none">Hide icon</option></select></div>
-                <div><label for="opt-alerts-duration">Display duration (seconds)</label><input type="number" id="opt-alerts-duration" min="1.5" max="30" step="0.001" required value="6" /></div>
+              <div id="alert-template-editor">
+                <div class="panel-heading"><div><h2>Alert template</h2><p>Choose a template to preview it.</p></div></div>
+                <div class="template-dropzone" id="alert-template-dropzone">
+                  <div><strong>Drop alert template files here</strong><p id="alert-template-file-types">Standalone CSS or a ZIP containing style.css.</p></div>
+                  <button type="button" class="secondary" id="btn-import-alert-template" aria-describedby="alert-template-file-types" disabled>Browse files</button>
+                  <input type="file" id="alert-template-file-input" accept=".zip,.css" multiple hidden />
+                </div>
+                <p class="template-import-note" id="alert-template-import-note" role="status"></p>
+                <div class="theme-gallery" id="alert-theme-gallery" aria-label="Alert templates"></div>
               </div>
+              <label for="opt-alerts-duration">Display duration (seconds)</label>
+              <input type="number" id="opt-alerts-duration" min="1.5" max="30" step="0.001" required value="6" />
               <div class="toggle-row"><label><input type="checkbox" id="opt-alerts-enabled" checked /> Enable alerts</label><label><input type="checkbox" id="opt-alerts-sound" checked /> Play sound</label></div>
               <label for="opt-alerts-volume">Sound volume <output id="alert-volume-label" for="opt-alerts-volume">50%</output></label>
               <input type="range" id="opt-alerts-volume" min="0" max="1" step="0.01" value="0.5" />
@@ -145,6 +157,7 @@
     </div>
   </div>
   <script src="control-helpers.js"></script>
+  <script src="template-controls.js"></script>
   <script src="settings/overlay-settings.js"></script>
   <script src="settings/alert-settings.js"></script>
   <script src="filters.js"></script>

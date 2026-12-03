@@ -109,13 +109,6 @@ function wireOverlayLink(buttonId, linkId, path) {
   });
 }
 
-const builtInStyles = [
-  { id: 'pill', name: 'Soft Pop', description: 'Rounded pastel cards' },
-  { id: 'minimal', name: 'Broadcast', description: 'Compact, text-first' },
-  { id: 'card', name: 'Studio', description: 'Dark cards with color accents' },
-  { id: 'neon', name: 'Arcade', description: 'High-contrast retro styling' },
-];
-
 function createPreviewPlayback(button, play, interval) {
   let timer;
   let paused = false;
@@ -155,20 +148,11 @@ function renderThemeGallery(container, items, selected, select, buildTools) {
     const title = document.createElement('strong');
     title.textContent = item.name;
     button.append(title);
-    if (item.description) {
-      button.dataset.style = item.id;
-      const swatch = document.createElement('span');
-      swatch.className = 'theme-swatch';
-      swatch.setAttribute('aria-hidden', 'true');
-      const description = document.createElement('small');
-      description.textContent = item.description;
-      button.prepend(swatch);
-      button.append(description);
-    }
     button.setAttribute('aria-pressed', String(item.id === selected));
     button.addEventListener('click', () => select(item));
     card.append(button);
-    if (buildTools) card.append(buildTools(item));
+    const tools = buildTools(item);
+    if (tools) card.append(tools);
     container.append(card);
   }
 }

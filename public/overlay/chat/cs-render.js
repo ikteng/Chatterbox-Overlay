@@ -13,21 +13,13 @@
 //                 > .cs-join-text    (membership / sub / gift summary)
 //                 > .cs-text         (comment HTML, emotes as <img>)
 //
-// Display modes (overlay setting "displayMode"):
-//   "stacked" (default) — rows stack bottom-up.
-//   "scroll"            — rows fly right-to-left across lanes (danmaku).
 (function () {
   'use strict';
 
   var list = document.getElementById('cs-list');
   var seq = 0;
-  var displayMode = 'stacked';
-  var maxRows = 20;
   var timeFormat = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit' });
 
-  var SPEED_PX_PER_SEC = 160;
-  var laneHeight = 0;
-  var laneFreeAt = [];
 
   function applyStyle(el, style) {
     Object.keys(style || {}).forEach(function (k) { el.style.setProperty(k, style[k]); });
@@ -134,91 +126,7 @@
     added.forEach(function (c) { list.appendChild(render(c)); });
   }
 
-  // ---- scroll mode: each new comment launches once, removals are ignored ----
-  var launched = new Set();
-  var scrollingRows = new Map();
-
-  function removeScrollingRow(row) {
-    var animation = scrollingRows.get(row);
-    animation.onfinish = null;
-    animation.cancel();
-    scrollingRows.delete(row);
-    row.remove();
-  }
-
-  function limitScrollingRows(limit) {
-    while (scrollingRows.size > limit) removeScrollingRow(scrollingRows.keys().next().value);
-  }
-
-  function pickLane(durationMs) {
-    var lanes = Math.max(1, Math.floor(window.innerHeight / laneHeight));
-    var now = performance.now();
-    for (var i = 0; i < lanes; i++) {
-      if (!laneFreeAt[i] || laneFreeAt[i] <= now) {
-        // Stagger reuse so a new bullet doesn't catch up to the one ahead.
-        laneFreeAt[i] = now + durationMs * 0.6;
-        return i;
-      }
-    }
-    return Math.floor(Math.random() * lanes);
-  }
-
-  function launch(row) {
-    limitScrollingRows(maxRows - 1);
-    list.appendChild(row);
-    if (!laneHeight) laneHeight = Math.max(28, row.offsetHeight + 6);
-    var travel = window.innerWidth + row.offsetWidth;
-    var durationMs = (travel / SPEED_PX_PER_SEC) * 1000;
-    row.style.top = (pickLane(durationMs) * laneHeight) + 'px';
-    var animation = row.animate(
-      [{ transform: 'translateX(0)' }, { transform: 'translateX(-' + travel + 'px)' }],
-      { duration: durationMs, fill: 'forwards' }
-    );
-    scrollingRows.set(row, animation);
-    animation.onfinish = function () { removeScrollingRow(row); };
-  }
-
-  function syncScroll(comments) {
-    var current = new Set();
-    comments.forEach(function (c) {
-      var id = c.data.id;
-      if (!launched.has(id) && !current.has(id)) launch(render(c));
-      current.add(id);
-    });
-    launched = current;
-  }
-
-  var lastComments = [];
-
-  function onComments(comments) {
-    lastComments = comments;
-    if (displayMode === 'scroll') syncScroll(comments);
-    else syncStacked(comments);
-  }
-
-  function onConfig(cfg) {
-    maxRows = Math.min(100, Math.max(1, Math.floor(cfg.max) || 20));
-    limitScrollingRows(maxRows);
-    var next = cfg.displayMode === 'scroll' ? 'scroll' : 'stacked';
-    if (next !== displayMode) {
-      limitScrollingRows(0);
-      // Rows on screen were laid out for the old mode; start fresh.
-      list.innerHTML = '';
-      laneFreeAt.length = 0;
-      laneHeight = 0;
-      // Treat what's already buffered as seen so it doesn't all fly at once
-      // in scroll mode; stacked mode re-renders the buffer on the next sync.
-      launched = new Set(lastComments.map(function (c) { return c.data.id; }));
-      if (next === 'stacked') syncStacked(lastComments);
-    }
-    displayMode = next;
-    document.body.classList.toggle('display-scroll', displayMode === 'scroll');
-    // A multi-line name-on-top row doesn't make sense as a scrolling bullet.
-    document.body.classList.toggle('name-on-top', !!cfg.nameOnTop && displayMode !== 'scroll');
-  }
-
   OneSDK.setup({ commentLimit: 100 });
-  OneSDK.subscribe({ action: 'config', callback: onConfig });
-  OneSDK.subscribe({ action: 'comments', callback: onComments });
+  OneSDK.subscribe({ action: 'comments', callback: syncStacked });
   OneSDK.connect();
 })();

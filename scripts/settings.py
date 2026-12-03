@@ -7,30 +7,25 @@ import threading
 
 BASE_DIR = os.path.dirname(sys.executable) if getattr(sys, "frozen", False) else os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SETTINGS_PATH = os.path.join(BASE_DIR, "settings.json")
+DEFAULT_CHAT_TEMPLATE = "default"
+RETIRED_TEMPLATE_IDS = {"pill", "minimal", "card", "neon", "soft-pop", "broadcast", "studio", "arcade"}
 
 DEFAULT_SETTINGS = {
     "ngWords": [],
     "ngUsers": [],
     "overlay": {
-        "templateId": "pill",
+        "templateId": DEFAULT_CHAT_TEMPLATE,
         "max": 20,
         "lifetime": 0,
-        "nameOnTop": False,
-        "displayMode": "stacked",
     },
     "alerts": {
+        "templateId": DEFAULT_CHAT_TEMPLATE,
         "enabled": True,
         "duration": 6000,
         "sound": True,
         "volume": 0.5,
-        "theme": "pill",
-        "layout": "side",
-        "showIcon": True,
     },
 }
-
-ALERT_LAYOUTS = {"side", "stacked"}
-ALERT_THEMES = {"pill", "minimal", "card", "neon"}
 
 ALERT_EVENT_TYPES = {
     "sub", "resub", "subgift", "submysterygift", "giftpaidupgrade", "anongiftpaidupgrade",
@@ -48,19 +43,22 @@ def _as_float(v):
         return None
 
 
+def canonical_template_id(value):
+    if not isinstance(value, str) or not value.strip() or value in RETIRED_TEMPLATE_IDS:
+        return DEFAULT_CHAT_TEMPLATE
+    return value
+
+
 def sanitize_overlay(o):
     o = o or {}
     base = DEFAULT_SETTINGS["overlay"]
     max_val = _as_float(o.get("max"))
     lifetime = _as_float(o.get("lifetime"))
-    template_id = o.get("templateId")
-    display_mode = o.get("displayMode")
+    template_id = canonical_template_id(o.get("templateId"))
     return {
-        "templateId": template_id if isinstance(template_id, str) and template_id.strip() else base["templateId"],
+        "templateId": template_id,
         "max": max(1, min(100, int(max_val))) if max_val is not None else base["max"],
         "lifetime": max(0, lifetime) if lifetime is not None else base["lifetime"],
-        "nameOnTop": bool(o.get("nameOnTop")),
-        "displayMode": display_mode if display_mode == "scroll" else "stacked",
     }
 
 
@@ -70,16 +68,13 @@ def sanitize_alerts(a):
     duration = _as_float(a.get("duration"))
     volume = _as_float(a.get("volume"))
     types = a.get("types")
-    layout = a.get("layout")
-    theme = a.get("theme")
+    template_id = a.get("templateId")
     sanitized = {
+        "templateId": template_id if isinstance(template_id, str) and template_id.strip() else base["templateId"],
         "enabled": bool(a.get("enabled", base["enabled"])),
         "duration": max(1500, min(30000, int(duration))) if duration is not None else base["duration"],
         "sound": bool(a.get("sound", base["sound"])),
         "volume": max(0.0, min(1.0, volume)) if volume is not None else base["volume"],
-        "theme": theme if theme in ALERT_THEMES else base["theme"],
-        "layout": layout if layout in ALERT_LAYOUTS else base["layout"],
-        "showIcon": bool(a.get("showIcon", base["showIcon"])),
     }
     if isinstance(types, list):
         filtered = [t for t in types if t in ALERT_EVENT_TYPES]
@@ -90,11 +85,13 @@ def sanitize_alerts(a):
 
 def _merge_settings(source, base_ngwords, base_ngusers, base_overlay, base_alerts):
     source = source or {}
+    overlay = {**base_overlay, **(source.get("overlay") or {})}
+    alerts = {**base_alerts, **(source.get("alerts") or {})}
     return {
         "ngWords": source.get("ngWords") if isinstance(source.get("ngWords"), list) else base_ngwords,
         "ngUsers": source.get("ngUsers") if isinstance(source.get("ngUsers"), list) else base_ngusers,
-        "overlay": sanitize_overlay({**base_overlay, **source["overlay"]}) if source.get("overlay") else sanitize_overlay(base_overlay),
-        "alerts": sanitize_alerts({**base_alerts, **source["alerts"]}) if source.get("alerts") else sanitize_alerts(base_alerts),
+        "overlay": sanitize_overlay(overlay),
+        "alerts": sanitize_alerts(alerts),
     }
 
 
@@ -129,13 +126,30 @@ def get():
     return current
 
 
-def update(partial):
+def update(partial, template_exists=None):
     global current
     with _update_lock:
         updated = _merge_settings(partial, current["ngWords"], current["ngUsers"], current["overlay"], current["alerts"])
+        if template_exists:
+            for section in ("overlay", "alerts"):
+                if ("templateId" in (partial.get(section) or {})
+                        and not template_exists(updated[section]["templateId"], alerts=section == "alerts")):
+                    raise ValueError("That template is no longer available. Choose another template.")
         save(updated)
         current = updated
         return updated
+
+
+def reset_deleted_template(template_id, *, alerts=False):
+    global current
+    section = "alerts" if alerts else "overlay"
+    with _update_lock:
+        if os.path.normcase(current[section]["templateId"]) != os.path.normcase(template_id):
+            return False
+        updated = {**current, section: {**current[section], "templateId": DEFAULT_CHAT_TEMPLATE}}
+        save(updated)
+        current = updated
+        return True
 
 
 def is_blocked(message):

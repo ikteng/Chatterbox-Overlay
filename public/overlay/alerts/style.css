@@ -26,24 +26,12 @@ html, body {
   gap: 14px;
   max-width: min(560px, calc(100% - 26px));
   padding: clamp(10px, 3vw, 20px) clamp(12px, 4vw, 25px);
-  background: #20283a;
-  color: #fff;
+  background: #1d1d1eed;
+  color: #f7f5f2;
+  border-radius: 7px;
   opacity: 0;
   transform: translateY(10px);
   transition: opacity .22s ease-out, transform .22s ease-out;
-}
-
-body[data-alert-layout="stacked"] .alert-card {
-  flex-direction: column;
-  text-align: center;
-}
-body[data-alert-layout="stacked"] .alert-body {
-  text-align: center;
-  align-items: center;
-}
-
-body[data-alert-show-icon="false"] .alert-icon {
-  display: none;
 }
 
 .alert-card.show {
@@ -66,8 +54,8 @@ body[data-alert-show-icon="false"] .alert-icon {
   align-items: center;
   justify-content: center;
   font-size: 28px;
-  color: #fff;
-  background: var(--alert-glow, rgba(150, 90, 255, 0.45));
+  color: #f7f5f2;
+  background: #303032;
 }
 
 .alert-body {
@@ -91,10 +79,6 @@ body[data-alert-show-icon="false"] .alert-icon {
   font-weight: 800;
   font-size: clamp(16px, 5vw, 27px);
   line-height: 1.2;
-}
-
-.alert-main .alert-author {
-  color: var(--alert-accent, #ffd56b);
 }
 
 .alert-sub {

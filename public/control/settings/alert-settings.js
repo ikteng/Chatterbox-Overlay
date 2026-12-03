@@ -1,10 +1,8 @@
 const alertForm = document.getElementById('alert-settings');
 const alertNote = document.getElementById('save-note-alerts');
 const alertPreview = document.getElementById('alert-preview-frame');
-const alertThemes = document.getElementById('alert-theme-gallery');
 const testAlert = document.getElementById('btn-test-alert');
 const alertsEnabled = document.getElementById('opt-alerts-enabled');
-const alertLayout = document.getElementById('opt-alert-layout');
 const alertDuration = document.getElementById('opt-alerts-duration');
 const alertSound = document.getElementById('opt-alerts-sound');
 const alertVolume = document.getElementById('opt-alerts-volume');
@@ -19,7 +17,6 @@ const alertSamples = [
   { platform: 'youtube', eventType: 'membership', author: 'PixelPilot', data: {} },
   { platform: 'youtube', eventType: 'paidSticker', author: 'Maple', amount: '$5.00', data: {} },
 ];
-let alertStyle = 'pill';
 let alertSampleIndex = 0;
 let alertEditorReady = false;
 
@@ -35,13 +32,11 @@ function showAlertPreview(visible) {
 
 function readAlertSettings() {
   return {
+    templateId: alertTemplates.selectedId,
     enabled: alertsEnabled.checked,
     duration: Math.round((alertDuration.valueAsNumber || 6) * 1000),
     sound: alertSound.checked,
     volume: alertVolume.valueAsNumber,
-    theme: alertStyle,
-    layout: alertLayout.value === 'stacked' ? 'stacked' : 'side',
-    showIcon: alertLayout.value !== 'none',
   };
 }
 
@@ -51,17 +46,6 @@ function updateAlertPreview() {
   testAlert.disabled = !alertsEnabled.checked || typeof alertPreview.contentWindow?.previewAlertEvent !== 'function';
   alertPreview.contentWindow?.applyPreviewConfig?.(readAlertSettings());
   setAlertPlaybackAvailable(!testAlert.disabled && !alertForm.closest('.tab-panel').hidden);
-}
-
-function showAlertStyles() {
-  renderThemeGallery(alertThemes, builtInStyles, alertStyle, (style) => {
-    if (style.id === alertStyle) return;
-    alertStyle = style.id;
-    markAlertsChanged();
-    showAlertStyles();
-    alertThemes.querySelector('[aria-pressed="true"]')?.focus();
-    updateAlertPreview();
-  });
 }
 
 alertForm.addEventListener('input', updateAlertPreview);
@@ -77,15 +61,23 @@ function playAlertSample(silent) {
 
 testAlert.addEventListener('click', () => playAlertSample(false));
 
-const markAlertsChanged = wireSettingsForm(alertForm, alertNote, () => ({ alerts: readAlertSettings() }), (settings) => {
+const alertTemplates = createTemplateControls({
+  form: alertForm,
+  editor: document.getElementById('alert-template-editor'),
+  endpoint: '/api/alert-templates',
+  section: 'alerts',
+  defaultName: 'Default alerts',
+  onChange: () => markAlertsChanged(),
+  onPreview: updateAlertPreview,
+});
+
+const markAlertsChanged = wireSettingsForm(alertForm, alertNote, () => ({ alerts: readAlertSettings() }), async (settings) => {
   const alerts = settings.alerts || {};
-  alertStyle = builtInStyles.some((style) => style.id === alerts.theme) ? alerts.theme : 'pill';
   alertsEnabled.checked = alerts.enabled !== false;
-  alertLayout.value = alerts.showIcon === false ? 'none' : alerts.layout === 'stacked' ? 'stacked' : 'side';
   alertDuration.value = (alerts.duration ?? 6000) / 1000;
   alertSound.checked = alerts.sound !== false;
   alertVolume.value = alerts.volume ?? 0.5;
-  showAlertStyles();
+  await alertTemplates.load(alerts.templateId);
   updateAlertPreview();
   alertEditorReady = true;
   showAlertPreview(!alertForm.closest('.tab-panel').hidden);

@@ -1,0 +1,31 @@
+:root {
+  --cs-bg: #1d1d1eed;
+  --cs-text-color: #f7f5f2;
+  --cs-text-shadow: none;
+  --cs-name-color: #ece8e3;
+  --cs-name-suffix: ":";
+  --cs-font-size: 16px;
+  --cs-padding: 5px 9px;
+  --cs-gap: 4px;
+  --cs-radius: 5px;
+  --cs-service-size: 16px;
+  --cs-service-padding: 3px;
+  --cs-service-bg: transparent;
+  --cs-service-fg: #d3cec8;
+  --cs-paid-body-bg: #303032;
+  --cs-paid-name-color: #f7f5f2;
+  --cs-paid-text-color: #f7f5f2;
+  --cs-paid-amount-color: #e5dfd8;
+  --cs-join-bg: #303032;
+  --cs-join-color: #f7f5f2;
+  --cs-join-text-color: #ece8e3;
+}
+
+.cs-block { display: block; overflow-wrap: anywhere; }
+.cs-name { display: inline; margin-inline-end: .3em; }
+.cs-name-text { white-space: inherit; }
+.cs-service, .cs-badge { vertical-align: middle; }
+.cs-service { margin-inline-end: .25em; }
+.cs-badge { margin-inline-start: .2em; }
+.cs-text, .cs-amount { display: inline; }
+.cs-amount { margin-inline-end: .35em; }

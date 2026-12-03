@@ -2,7 +2,7 @@ const templateFrame = document.querySelector('iframe');
 let shownTemplate;
 
 function showSelectedTemplate(templateId) {
-  const id = templateId || 'pill';
+  const id = templateId || 'default';
   if (shownTemplate === id) return;
   shownTemplate = id;
   templateFrame.src = '/templates/' + encodeURIComponent(id) + '/index.html' + location.search;

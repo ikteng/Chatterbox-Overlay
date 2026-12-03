@@ -134,24 +134,32 @@ async def handle_get_settings(request):
 async def handle_post_settings(request):
     body = await request.json()
     loop = asyncio.get_event_loop()
-    updated = await loop.run_in_executor(None, settings.update, body or {})
+    try:
+        updated = await loop.run_in_executor(None, settings.update, body or {}, templates.template_exists)
+    except ValueError as err:
+        return web.json_response({"error": str(err)}, status=400)
     latest = settings.get()
     broadcast("settings", {"overlay": latest["overlay"], "alerts": latest["alerts"]})
     return web.json_response(updated)
 
 
 async def handle_get_templates(request):
-    return web.json_response(templates.list_templates())
+    return web.json_response(templates.list_templates(alerts=request.match_info["collection"] == "alert-templates"))
 
 
 async def handle_post_templates(request):
     reader = await request.multipart()
     field = await reader.next()
-    if field is None:
+    if field is None or not field.filename:
         return web.json_response({"error": "No file uploaded"}, status=400)
-    zip_bytes = await field.read(decode=False)
+    data = bytearray()
+    while chunk := await field.read_chunk():
+        data.extend(chunk)
+        if len(data) > templates.MAX_TEMPLATE_SIZE:
+            return web.json_response({"error": "Template file is too large (max 10 MB)"}, status=400)
     try:
-        manifest = templates.import_template(zip_bytes, field.filename)
+        importer = templates.import_css_template if field.filename.lower().endswith(".css") else templates.import_template
+        manifest = importer(data, field.filename, alerts=request.match_info["collection"] == "alert-templates")
         return web.json_response(manifest)
     except ValueError as err:
         return web.json_response({"error": str(err)}, status=400)
@@ -159,19 +167,24 @@ async def handle_post_templates(request):
 
 async def handle_delete_template(request):
     template_id = request.match_info["id"]
-    if settings.get()["overlay"]["templateId"] == template_id:
-        return web.json_response({"error": "Cannot delete the currently selected template"}, status=400)
+    alerts = request.match_info["collection"] == "alert-templates"
     try:
-        templates.delete_template(template_id)
-        return web.json_response({"ok": True})
+        switched = templates.delete_template(template_id, alerts=alerts)
     except ValueError as err:
         return web.json_response({"error": str(err)}, status=400)
+    except OSError:
+        return web.json_response({"error": "Could not delete the template. Close any apps using its files and try again."}, status=409)
+    current = settings.get()
+    if switched:
+        broadcast("settings", {"overlay": current["overlay"], "alerts": current["alerts"]})
+    section = "alerts" if alerts else "overlay"
+    return web.json_response({"ok": True, "templateId": current[section]["templateId"], "switched": switched})
 
 
 async def handle_reveal_template(request):
     template_id = request.match_info["id"]
     try:
-        templates.reveal_in_explorer(template_id)
+        templates.reveal_in_explorer(template_id, alerts=request.match_info["collection"] == "alert-templates")
         return web.json_response({"ok": True})
     except ValueError as err:
         return web.json_response({"error": str(err)}, status=400)
@@ -191,6 +204,10 @@ async def handle_template_index(request):
     template_id = request.match_info["id"]
     if template_id.startswith("__") or any(c in template_id for c in ("/", "\\", "..")):
         raise web.HTTPNotFound()
+    canonical_id = settings.canonical_template_id(template_id)
+    if canonical_id != template_id:
+        url = request.rel_url.with_path(f"/templates/{canonical_id}/index.html", keep_query=True)
+        raise web.HTTPFound(url, headers={"Cache-Control": "no-store"})
     folder = os.path.join(templates.TEMPLATES_DIR, template_id)
     if not os.path.isdir(folder):
         raise web.HTTPNotFound()
@@ -252,10 +269,11 @@ def create_app():
     app.router.add_get("/api/status", handle_status)
     app.router.add_get("/api/settings", handle_get_settings)
     app.router.add_post("/api/settings", handle_post_settings)
-    app.router.add_get("/api/templates", handle_get_templates)
-    app.router.add_post("/api/templates", handle_post_templates)
-    app.router.add_delete("/api/templates/{id}", handle_delete_template)
-    app.router.add_post("/api/templates/{id}/reveal", handle_reveal_template)
+    template_api = "/api/{collection:templates|alert-templates}"
+    app.router.add_get(template_api, handle_get_templates)
+    app.router.add_post(template_api, handle_post_templates)
+    app.router.add_delete(template_api + "/{id}", handle_delete_template)
+    app.router.add_post(template_api + "/{id}/reveal", handle_reveal_template)
     app.router.add_get("/ws", handle_ws)
     app.router.add_get("/templates/__origin/js/onesdk.js", handle_onesdk_shim)
     app.router.add_get("/templates/{id}/index.html", handle_template_index)

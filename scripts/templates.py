@@ -4,6 +4,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import zipfile
 from io import BytesIO
 
@@ -17,7 +18,7 @@ if getattr(sys, "frozen", False):
 else:
     BUNDLED_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "public", "templates-bundled")
 
-MAX_ZIP_SIZE = 10 * 1024 * 1024
+MAX_TEMPLATE_SIZE = 10 * 1024 * 1024
 
 # Three kinds of template folder live under templates/:
 #
@@ -38,6 +39,7 @@ MAX_ZIP_SIZE = 10 * 1024 * 1024
 # (see THEME_AUTHORING.md) — not a selectable theme, so it's excluded from
 # both seeding into the user's templates/ dir and the gallery listing.
 STARTER_THEME_DIR = "starter-theme"
+ALERT_TEMPLATE_DIR = "__alerts__"
 BACKUP_DIR = os.path.join(TEMPLATES_DIR, "__backup__")
 
 _ORIGIN_REF_RE = re.compile(r"""__origin/([^"'\s)>?#]+)""")
@@ -65,14 +67,22 @@ def ensure_seeded():
         dst = os.path.join(TEMPLATES_DIR, entry)
         if not os.path.isdir(src):
             continue
+        bundled = _read_manifest(src)
+        if not bundled:
+            continue
         if not os.path.exists(dst):
             shutil.copytree(src, dst)
             continue
-        installed = _manifest_version(_read_manifest(dst))
-        if _manifest_version(_read_manifest(src)) > installed:
+        manifest = _read_manifest(dst)
+        if not manifest or manifest.get("id") != entry or manifest["name"] != bundled["name"] or has_custom_html(dst):
+            continue
+        installed = _manifest_version(manifest)
+        if _manifest_version(bundled) > installed:
             backup = os.path.join(BACKUP_DIR, f"{entry}-v{installed}")
-            if os.path.exists(backup):
-                shutil.rmtree(backup)
+            suffix = 2
+            while os.path.exists(backup):
+                backup = os.path.join(BACKUP_DIR, f"{entry}-v{installed}-{suffix}")
+                suffix += 1
             os.makedirs(BACKUP_DIR, exist_ok=True)
             shutil.move(dst, backup)
             shutil.copytree(src, dst)
@@ -142,20 +152,25 @@ def _describe(entry, folder):
     }
 
 
-def list_templates():
-    result = []
-    if not os.path.isdir(TEMPLATES_DIR):
+def template_root(alerts):
+    return os.path.join(TEMPLATES_DIR, ALERT_TEMPLATE_DIR) if alerts else TEMPLATES_DIR
+
+
+def list_templates(*, alerts=False):
+    root = template_root(alerts)
+    result = [{"id": settings.DEFAULT_CHAT_TEMPLATE, "name": "Default alerts", "kind": "css"}] if alerts else []
+    if not os.path.isdir(root):
         return result
-    for entry in sorted(os.listdir(TEMPLATES_DIR)):
-        if entry.startswith("__"):
+    for entry in sorted(os.listdir(root)):
+        if entry.startswith("__") or (not alerts and entry in settings.RETIRED_TEMPLATE_IDS):
             continue
-        folder = os.path.join(TEMPLATES_DIR, entry)
+        folder = os.path.join(root, entry)
         if not os.path.isdir(folder):
             continue
         info = _describe(entry, folder)
-        if info:
+        if info and (not alerts or (info["kind"] == "css" and entry != settings.DEFAULT_CHAT_TEMPLATE)):
             result.append(info)
-    return result
+    return sorted(result, key=lambda item: item["id"] != settings.DEFAULT_CHAT_TEMPLATE)
 
 
 def _safe_extract(zf, dest_dir):
@@ -192,17 +207,33 @@ def _slug(text):
     return "".join(c for c in slug if c.isalnum() or c in "-_").lstrip("_") or "template"
 
 
-def import_template(zip_bytes, filename=None):
-    if len(zip_bytes) > MAX_ZIP_SIZE:
-        raise ValueError("Template package is too large (max 10MB)")
+def import_css_template(css_bytes, filename, *, alerts=False):
+    if not css_bytes.strip():
+        raise ValueError("The CSS file is empty")
+    if len(css_bytes) > MAX_TEMPLATE_SIZE:
+        raise ValueError("Template file is too large (max 10 MB)")
+
+    source = os.path.splitext(os.path.basename(filename))[0]
+    manifest = {"id": _slug(source), "name": _pretty_name(source)}
+    package = BytesIO()
+    with zipfile.ZipFile(package, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr("manifest.json", json.dumps(manifest, ensure_ascii=False))
+        archive.writestr("style.css", css_bytes)
+    return import_template(package.getvalue(), filename, alerts=alerts)
+
+
+def import_template(zip_bytes, filename=None, *, alerts=False):
+    if len(zip_bytes) > MAX_TEMPLATE_SIZE:
+        raise ValueError("Template package is too large (max 10 MB)")
 
     try:
         zf = zipfile.ZipFile(BytesIO(zip_bytes))
     except zipfile.BadZipFile:
         raise ValueError("Not a valid .zip file")
 
-    os.makedirs(TEMPLATES_DIR, exist_ok=True)
-    tmp_dir = os.path.join(TEMPLATES_DIR, "__import_tmp__")
+    destination = template_root(alerts)
+    os.makedirs(destination, exist_ok=True)
+    tmp_dir = os.path.join(destination, "__import_tmp__")
     if os.path.exists(tmp_dir):
         shutil.rmtree(tmp_dir)
     os.makedirs(tmp_dir)
@@ -212,6 +243,8 @@ def import_template(zip_bytes, filename=None):
         root, wrapper = _package_root(tmp_dir)
 
         has_index = has_custom_html(root)
+        if alerts and (has_index or not os.path.isfile(os.path.join(root, "style.css"))):
+            raise ValueError("Alert templates need a style.css file. Import the CSS on its own or use a CSS-only ZIP.")
         if not has_index and not os.path.isfile(os.path.join(root, "style.css")):
             raise ValueError("Package must include either index.html or style.css")
 
@@ -219,10 +252,9 @@ def import_template(zip_bytes, filename=None):
         if manifest is None:
             if os.path.isfile(os.path.join(root, "manifest.json")):
                 raise ValueError("manifest.json is invalid")
-            if not has_index:
+            if not has_index and not alerts:
                 raise ValueError("A style.css-only package needs a manifest.json")
-            # OneComme templates have no manifest; write one so the gallery
-            # has a name to show and the folder survives being re-zipped.
+            # Generate a name for manifest-free imports.
             source = wrapper or os.path.splitext(os.path.basename(filename or ""))[0] or "template"
             manifest = {"id": _slug(source), "name": _pretty_name(source)}
             with open(os.path.join(root, "manifest.json"), "w", encoding="utf-8") as f:
@@ -231,11 +263,14 @@ def import_template(zip_bytes, filename=None):
         base_id = _slug(manifest.get("id") or manifest["name"])
         candidate = base_id
         n = 2
-        while os.path.exists(os.path.join(TEMPLATES_DIR, candidate)):
+        reserved_ids = {settings.DEFAULT_CHAT_TEMPLATE}
+        if not alerts:
+            reserved_ids |= settings.RETIRED_TEMPLATE_IDS
+        while candidate in reserved_ids or os.path.exists(os.path.join(destination, candidate)):
             candidate = f"{base_id}-{n}"
             n += 1
 
-        final_dir = os.path.join(TEMPLATES_DIR, candidate)
+        final_dir = os.path.join(destination, candidate)
         shutil.move(root, final_dir)
         result = _describe(candidate, final_dir) or {"id": candidate, "name": manifest["name"]}
         missing = unsupported_origin_files(final_dir)
@@ -250,21 +285,59 @@ def import_template(zip_bytes, filename=None):
             shutil.rmtree(tmp_dir, ignore_errors=True)
 
 
-def _resolve_template_dir(template_id):
-    if not template_id or template_id.startswith("__") or any(c in template_id for c in ("/", "\\", "..")):
+def _resolve_template_dir(template_id, *, alerts=False):
+    if not template_id or template_id.startswith("__") or any(c in template_id for c in ("/", "\\", "..", ":")):
         raise ValueError("Invalid template id")
-    folder = os.path.join(TEMPLATES_DIR, template_id)
+    folder = os.path.join(template_root(alerts), template_id)
     if not os.path.isdir(folder):
         raise ValueError("Template not found")
     return folder
 
 
-def delete_template(template_id):
-    shutil.rmtree(_resolve_template_dir(template_id))
+def template_exists(template_id, *, alerts=False):
+    if alerts and template_id == settings.DEFAULT_CHAT_TEMPLATE:
+        return True
+    try:
+        folder = _resolve_template_dir(template_id, alerts=alerts)
+    except ValueError:
+        return False
+    info = _describe(template_id, folder)
+    return info is not None and (not alerts or info["kind"] == "css")
 
 
-def reveal_in_explorer(template_id):
-    folder = _resolve_template_dir(template_id)
+def delete_template(template_id, *, alerts=False):
+    normalized_id = os.path.normcase(template_id)
+    if normalized_id == settings.DEFAULT_CHAT_TEMPLATE:
+        raise ValueError("The default template is built in")
+    if not alerts and normalized_id in settings.RETIRED_TEMPLATE_IDS:
+        raise ValueError("Only imported templates can be deleted")
+    folder = _resolve_template_dir(template_id, alerts=alerts)
+    root = os.path.realpath(template_root(alerts))
+    if os.path.normcase(os.path.realpath(folder)) != os.path.normcase(os.path.join(root, template_id)):
+        raise ValueError("Linked template folders cannot be deleted")
+    if _describe(template_id, folder) is None:
+        raise ValueError("Template not found")
+
+    # Rename first so future selections cannot reference the deleted folder.
+    staging = tempfile.mkdtemp(prefix="__delete-", dir=root)
+    removed = os.path.join(staging, "template")
+    committed = False
+    try:
+        os.replace(folder, removed)
+        try:
+            switched = settings.reset_deleted_template(template_id, alerts=alerts)
+        except Exception:
+            os.replace(removed, folder)
+            raise
+        committed = True
+        return switched
+    finally:
+        if committed or not os.path.lexists(removed):
+            shutil.rmtree(staging, ignore_errors=True)
+
+
+def reveal_in_explorer(template_id, *, alerts=False):
+    folder = _resolve_template_dir(template_id, alerts=alerts)
     if sys.platform == "win32":
         subprocess.Popen(["explorer", os.path.normpath(folder)])
     elif sys.platform == "darwin":

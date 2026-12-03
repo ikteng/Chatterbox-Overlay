@@ -24,7 +24,7 @@
   var params = new URLSearchParams(location.search);
   var isPreview = params.get('preview') === '1';
 
-  // Overlay settings from the control panel (max, lifetime, displayMode, nameOnTop...).
+  // Overlay settings from the control panel.
   var cfg = { max: 20, lifetime: 0 };
   var setupOpts = { commentLimit: 100, mode: 'all' };
   var comments = [];          // OneComme-shaped comment objects, oldest first

@@ -13,15 +13,20 @@ let cfg = {
   sound: true,
   volume: 0.5,
   types: null, // null = all event types enabled
-  theme: 'pill',
-  layout: 'side',
-  showIcon: true,
+  templateId: 'default',
 };
 
-function applyTheme() {
-  document.body.dataset.theme = cfg.theme || 'pill';
-  document.body.dataset.alertLayout = cfg.layout || 'side';
-  document.body.dataset.alertShowIcon = cfg.showIcon === false ? 'false' : 'true';
+const templateStyle = document.createElement('link');
+templateStyle.rel = 'stylesheet';
+
+function applyTemplate() {
+  if (!cfg.templateId || cfg.templateId === 'default') {
+    templateStyle.remove();
+    return;
+  }
+  const path = '/templates/__alerts__/' + encodeURIComponent(cfg.templateId) + '/style.css';
+  if (templateStyle.getAttribute('href') !== path) templateStyle.href = path;
+  if (!templateStyle.isConnected) document.head.append(templateStyle);
 }
 
 const queue = [];
@@ -38,24 +43,24 @@ const iconPaths = {
 };
 
 const PRESETS = {
-  sub: { title: 'New Subscriber', glow: 'rgba(145, 70, 255, 0.55)', accent: '#c9a6ff', icon: 'mdi:star' },
-  resub: { title: 'Resubscribed', glow: 'rgba(145, 70, 255, 0.55)', accent: '#c9a6ff', icon: 'mdi:star' },
-  subgift: { title: 'Gift Sub', glow: 'rgba(255, 110, 180, 0.55)', accent: '#ffb0d8', icon: 'mdi:gift' },
-  submysterygift: { title: 'Mystery Gift Subs', glow: 'rgba(255, 110, 180, 0.55)', accent: '#ffb0d8', icon: 'mdi:gift' },
-  giftpaidupgrade: { title: 'Gift Upgraded', glow: 'rgba(255, 110, 180, 0.55)', accent: '#ffb0d8', icon: 'mdi:gift' },
-  anongiftpaidupgrade: { title: 'Gift Upgraded', glow: 'rgba(255, 110, 180, 0.55)', accent: '#ffb0d8', icon: 'mdi:gift' },
-  raid: { title: 'Raid!', glow: 'rgba(255, 170, 60, 0.55)', accent: '#ffd08a', icon: 'mdi:rocket-launch' },
-  membership: { title: 'New Member', glow: 'rgba(90, 200, 255, 0.55)', accent: '#9fe3ff', icon: 'mdi:diamond-stone' },
-  giftMembershipPurchase: { title: 'Gift Memberships', glow: 'rgba(90, 200, 255, 0.55)', accent: '#9fe3ff', icon: 'mdi:gift' },
-  giftMembershipRedeemed: { title: 'Membership Redeemed', glow: 'rgba(90, 200, 255, 0.55)', accent: '#9fe3ff', icon: 'mdi:diamond-stone' },
-  paidSticker: { title: 'Super Sticker', glow: 'rgba(255, 210, 60, 0.55)', accent: '#ffe79a', icon: 'mdi:cash' },
+  sub: { title: 'New Subscriber', icon: 'mdi:star' },
+  resub: { title: 'Resubscribed', icon: 'mdi:star' },
+  subgift: { title: 'Gift Sub', icon: 'mdi:gift' },
+  submysterygift: { title: 'Mystery Gift Subs', icon: 'mdi:gift' },
+  giftpaidupgrade: { title: 'Gift Upgraded', icon: 'mdi:gift' },
+  anongiftpaidupgrade: { title: 'Gift Upgraded', icon: 'mdi:gift' },
+  raid: { title: 'Raid!', icon: 'mdi:rocket-launch' },
+  membership: { title: 'New Member', icon: 'mdi:diamond-stone' },
+  giftMembershipPurchase: { title: 'Gift Memberships', icon: 'mdi:gift' },
+  giftMembershipRedeemed: { title: 'Membership Redeemed', icon: 'mdi:diamond-stone' },
+  paidSticker: { title: 'Super Sticker', icon: 'mdi:cash' },
 };
 
 function presetFor(evt) {
-  return PRESETS[evt.eventType] || { title: evt.eventType || 'Event', glow: 'rgba(150, 90, 255, 0.45)', accent: '#ffd56b', icon: 'mdi:bell' };
+  return PRESETS[evt.eventType] || { title: evt.eventType || 'Event', icon: 'mdi:bell' };
 }
 
-function mainLine(evt, preset) {
+function mainLine(evt) {
   const data = evt.data || {};
   switch (evt.eventType) {
     case 'sub':
@@ -109,8 +114,6 @@ function renderCard(evt) {
   const preset = presetFor(evt);
   const card = document.createElement('div');
   card.className = 'alert-card';
-  card.style.setProperty('--alert-glow', preset.glow);
-  card.style.setProperty('--alert-accent', preset.accent);
 
   const icon = document.createElement('div');
   icon.className = 'alert-icon';
@@ -135,7 +138,7 @@ function renderCard(evt) {
 
   const main = document.createElement('div');
   main.className = 'alert-main';
-  main.innerHTML = mainLine(evt, preset);
+  main.innerHTML = mainLine(evt);
   body.appendChild(main);
 
   if (evt.message) {
@@ -189,7 +192,7 @@ function enqueue(evt, silent = false) {
 
 window.applyPreviewConfig = (alerts) => {
   cfg = { ...cfg, ...alerts };
-  applyTheme();
+  applyTemplate();
 };
 
 if (isPreview) {
