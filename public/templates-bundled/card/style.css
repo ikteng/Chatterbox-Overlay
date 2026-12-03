@@ -1,92 +1,35 @@
-body {
-  font-family: "Inter", -apple-system, Segoe UI, Roboto, sans-serif;
+/* Studio */
+:root {
+  --cs-font: system-ui, sans-serif;
+  --cs-font-size: 19px;
+  --cs-line-height: 1.4;
+  --cs-text-color: #f0f4ff;
+  --cs-name-color: #d1e3ff;
+  --cs-name-suffix: ":";
+  --cs-bg: #20283aee;
+  --cs-radius: 8px;
+  --cs-padding: 7px 12px;
+  --cs-gap: 6px;
+  --cs-list-padding: 14px;
+  --cs-shadow: 0 2px 8px #080b1370;
+  --cs-service-bg: #a4c4ff1c;
+  --cs-main-color: #a6c9ff;
+  --cs-sub-color: #cbb8ff;
+  --cs-member-color: #8aebc7;
+  --cs-mod-color: #a9ccff;
+  --cs-owner-color: #ffe09e;
+  --cs-join-bg: #1d3639;
+  --cs-join-color: #a4e6d2;
+  --cs-join-text-color: #e0fbf3;
+  --cs-paid-body-bg: #302c43;
+  --cs-paid-border: 1px solid #82749c;
+  --cs-paid-name-color: #eadfff;
+  --cs-paid-text-color: #fcf7ff;
+  --cs-paid-amount-color: #e7cdaa;
 }
-#feed {
-  padding: 10px;
-  gap: 5px;
-  --bubble-font-size: 20px;
-}
-.msg {
-  font-size: var(--bubble-font-size);
-  line-height: 1.35;
-  color: #f0f0f2;
-  animation: slidein 0.25s ease-out;
-  max-width: 100%;
-  word-wrap: break-word;
-  background: linear-gradient(135deg, rgba(28, 29, 36, 0.86), rgba(20, 21, 26, 0.86));
-  border: 1px solid rgba(255,255,255,0.05);
-  border-left: 4px solid var(--author-color, #7c5cff);
-  border-radius: 5px;
-  padding: 6px 11px 6px 9px;
-  box-shadow: 0 1px 4px rgba(0,0,0,0.3);
-}
-@keyframes slidein {
-  from { opacity: 0; transform: translateY(12px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-.msg.fade-out {
-  animation: fadeout 0.6s ease forwards;
-}
-@keyframes fadeout {
-  to { opacity: 0; transform: translateY(-8px); }
-}
-.meta {
-  display: inline-flex;
-  align-items: center;
-}
-.time {
-  display: inline;
-  font-size: 0.7em;
-  opacity: 0.5;
-  margin-right: 6px;
-  font-variant-numeric: tabular-nums;
-}
-.plat {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 20px;
-  height: 20px;
-  padding: 3px;
-  border-radius: 4px;
-  margin-right: 6px;
-  vertical-align: middle;
-  box-sizing: border-box;
-  flex-shrink: 0;
-}
-.plat svg { width: 100%; height: 100%; display: block; fill: currentColor; }
-.plat.youtube { background: #ff0000; color: #fff; }
-.plat.twitch { background: #9147ff; color: #fff; }
-.author { font-weight: 700; margin-right: 4px; color: var(--author-color, #7c5cff); }
-.chat-emote {
-  height: 1.3em;
-  vertical-align: middle;
-  margin: -3px 2px;
-}
-.badge-paid {
-  background: #ffcc4d;
-  color: #111;
-  font-size: 11px;
-  font-weight: 800;
-  padding: 2px 6px;
-  border-radius: 4px;
-  margin-right: 6px;
-}
-.msg.event {
-  border-left: 4px solid #ffcc4d;
-  background: linear-gradient(135deg, rgba(70, 54, 12, 0.88), rgba(50, 38, 8, 0.88));
-  box-shadow: 0 1px 4px rgba(0,0,0,0.3);
-}
-.msg.event .author { color: #ffcc4d; }
-.msg.event .text { font-weight: 700; }
-.event-quote {
-  margin-top: 3px;
-  font-weight: 400;
-  font-style: italic;
-  opacity: 0.85;
-}
-.event-sticker {
-  display: block;
-  margin-top: 4px;
-  max-height: 64px;
-}
+
+.cs-list .cs-row { border-inline-start: 3px solid var(--cs-accent); }
+.cs-block { display: block; overflow-wrap: anywhere; }
+.cs-name { margin-inline-end: .35em; vertical-align: -.1em; }
+.cs-text, .cs-amount { display: inline; }
+.cs-amount { margin-inline-end: .4em; }

@@ -2,17 +2,16 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
+<meta name="referrer" content="no-referrer" />
 <title>Chat Overlay</title>
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link rel="stylesheet" href="/overlay/chat/base-layout.css" />
+<link rel="stylesheet" href="/overlay/chat/base.css" />
 <link rel="stylesheet" href="style.css" />
 <script src="/overlay/chat/load-theme-font.js"></script>
 </head>
 <body>
-<div id="feed"></div>
+<div id="cs-list" class="cs-list"></div>
 <script src="/shared/chat-render.js"></script>
-<script src="/shared/ws-client.js"></script>
-<script src="/overlay/chat/template-host.js"></script>
-<script src="/overlay/chat/base-template.js"></script>
+<script src="/overlay/chat/onesdk.js"></script>
+<script src="/overlay/chat/cs-render.js"></script>
 </body>
 </html>

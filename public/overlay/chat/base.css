@@ -1,0 +1,230 @@
+/* Structural base for CSS-only themes, loaded before the theme's style.css.
+
+   Uses the same `.cs-*` DOM and `--cs-*` variable names as the chat_skins
+   OneComme templates, so their style.css drops in unchanged. Every variable
+   has a fallback here, so a theme only needs to set the ones it cares about.
+
+   Per-row variables set inline by cs-render.js:
+     --cs-author-color         the chatter's own name color (Twitch etc.)
+     --lcv-name-color          OneComme-compatible name color
+     --lcv-background-color    Super Chat / Bits tier background
+     --lcv-text-color          Super Chat / Bits tier text color
+   Derived per row below: --cs-accent / --cs-accent-glow / --cs-accent-tint. */
+
+html, body {
+  margin: 0; padding: 0; width: 100%; height: 100%;
+  overflow: hidden;
+  background: transparent !important;
+  -webkit-font-smoothing: antialiased;
+}
+
+.cs-list {
+  position: absolute;
+  top: var(--cs-safe-top, 0px); right: var(--cs-safe-right, 0px);
+  bottom: var(--cs-safe-bottom, 0px); left: var(--cs-safe-left, 0px);
+  display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start;
+  padding: var(--cs-list-padding, 12px);
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+/* ---- row ---- */
+.cs-row {
+  position: relative;
+  display: flex; align-items: var(--cs-row-align, flex-start);
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  max-width: var(--cs-max-width, 100%);
+  margin: 0 0 var(--cs-gap, 6px) 0;
+  padding: var(--cs-padding, 6px 12px);
+  font-family: var(--cs-font, -apple-system, "Segoe UI", Roboto, sans-serif);
+  font-size: var(--cs-font-size, 20px);
+  line-height: var(--cs-line-height, 1.35);
+  color: var(--cs-text-color, #ffffff);
+  background: var(--cs-bg, var(--cs-row-color, transparent));
+  border: var(--cs-border, none);
+  border-radius: var(--cs-radius, 0);
+  box-shadow: var(--cs-shadow, none);
+  backdrop-filter: var(--cs-backdrop, none);
+  animation: var(--cs-enter-animation, none);
+
+  --cs-accent: var(--cs-main-color, var(--cs-author-color, #ffd56b));
+  --cs-accent-glow: var(--cs-main-glow, transparent);
+  --cs-accent-tint: var(--cs-main-tint, transparent);
+}
+/* Normal comments alternate (data-alt) to the theme's sub color, if any. */
+.cs-row[data-alt="true"] {
+  --cs-accent: var(--cs-sub-color, var(--cs-main-color, var(--cs-author-color, #ffd56b)));
+  --cs-accent-glow: var(--cs-sub-glow, var(--cs-main-glow, transparent));
+  --cs-accent-tint: var(--cs-sub-tint, var(--cs-main-tint, transparent));
+}
+
+.cs-avatar {
+  display: var(--cs-avatar-display, none);
+  width: var(--cs-avatar-size, 28px); height: var(--cs-avatar-size, 28px);
+  min-width: var(--cs-avatar-size, 28px);
+  margin-right: 8px;
+  border-radius: var(--cs-avatar-radius, 50%);
+  overflow: hidden;
+}
+.cs-avatar img { display: block; width: 100%; height: 100%; }
+
+.cs-block {
+  display: flex; flex-direction: var(--cs-layout, row); flex-wrap: wrap;
+  align-items: baseline; gap: var(--cs-name-gap, 0.35em);
+  min-width: 0; flex: 1 1 auto;
+}
+
+/* ---- name ---- */
+.cs-name { display: inline-flex; align-items: center; gap: 4px; flex: 0 0 auto; max-width: 100%; }
+.cs-name-text {
+  font-family: var(--cs-name-font, inherit);
+  font-size: var(--cs-name-size, 1em);
+  font-weight: var(--cs-name-weight, 700);
+  color: var(--cs-name-color, var(--lcv-name-color, var(--cs-author-color, var(--cs-accent))));
+  text-shadow: var(--cs-name-shadow, var(--cs-text-shadow, none));
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  max-width: var(--cs-name-max-width, 14em);
+}
+.cs-name-text::before { content: var(--cs-name-prefix, ""); }
+.cs-name-text::after  { content: var(--cs-name-suffix, ""); }
+.cs-badge {
+  display: var(--cs-badge-display, inline-block);
+  width: var(--cs-badge-size, 16px); height: var(--cs-badge-size, 16px);
+}
+
+/* Chatterbox extras: platform chip and timestamp (OneComme templates don't have these). */
+.cs-service {
+  --cs-service-brand: #888888;
+  display: var(--cs-service-display, inline-flex);
+  align-items: center; justify-content: center;
+  box-sizing: border-box;
+  width: var(--cs-service-size, 20px); height: var(--cs-service-size, 20px);
+  padding: var(--cs-service-padding, 3px);
+  border-radius: var(--cs-service-radius, 50%);
+  background: var(--cs-service-bg, var(--cs-service-brand));
+  color: var(--cs-service-fg, #ffffff);
+  flex: 0 0 auto;
+}
+.cs-row[data-service="youtube"] .cs-service { --cs-service-brand: var(--cs-youtube-color, #ff0000); }
+.cs-row[data-service="twitch"]  .cs-service { --cs-service-brand: var(--cs-twitch-color, #9146ff); }
+.cs-service svg { display: block; width: 100%; height: 100%; fill: currentColor; }
+.cs-time {
+  display: var(--cs-time-display, none);
+  font-size: 0.75em;
+  opacity: 0.6;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- comment text ---- */
+.cs-text {
+  color: var(--cs-text-color, #ffffff);
+  text-shadow: var(--cs-text-shadow, 0 1px 3px rgba(0, 0, 0, 0.8));
+  word-break: break-word; overflow-wrap: anywhere; white-space: pre-wrap;
+  min-width: 0;
+  display: -webkit-box; -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--cs-max-lines, 99); overflow: hidden;
+}
+.cs-text img {
+  width: var(--cs-emoji-size, 1.2em); height: var(--cs-emoji-size, 1.2em);
+  vertical-align: -0.25em; margin: 0 1px;
+}
+.cs-text img.sticker {
+  width: var(--cs-sticker-size, 64px); height: var(--cs-sticker-size, 64px);
+  background: var(--cs-sticker-bg, transparent);
+}
+
+/* ---- roles ---- */
+.cs-row[data-member="true"] {
+  --cs-accent: var(--cs-member-color, var(--cs-main-color, var(--cs-author-color, #ffd56b)));
+  --cs-accent-glow: var(--cs-member-glow, transparent);
+  --cs-accent-tint: var(--cs-member-tint, transparent);
+  background: var(--cs-member-bg, var(--cs-bg, var(--cs-row-color, transparent)));
+  border: var(--cs-member-border, var(--cs-border, none));
+  animation: var(--cs-member-animation, var(--cs-enter-animation, none));
+}
+.cs-row[data-member="true"] .cs-name-text { color: var(--cs-member-color, var(--cs-name-color, var(--lcv-name-color, var(--cs-author-color, var(--cs-accent))))); }
+.cs-row[data-moderator="true"] {
+  --cs-accent: var(--cs-mod-color, var(--cs-main-color, var(--cs-author-color, #ffd56b)));
+  --cs-accent-glow: var(--cs-mod-glow, transparent);
+  --cs-accent-tint: var(--cs-mod-tint, transparent);
+  background: var(--cs-mod-bg, var(--cs-bg, var(--cs-row-color, transparent)));
+  border: var(--cs-mod-border, var(--cs-border, none));
+  animation: var(--cs-mod-animation, var(--cs-enter-animation, none));
+}
+.cs-row[data-moderator="true"] .cs-name-text { color: var(--cs-mod-color, var(--cs-name-color, var(--lcv-name-color, var(--cs-author-color, var(--cs-accent))))); }
+.cs-row[data-owner="true"] {
+  --cs-accent: var(--cs-owner-color, var(--cs-main-color, var(--cs-author-color, #ffd56b)));
+  --cs-accent-glow: var(--cs-owner-glow, transparent);
+  --cs-accent-tint: var(--cs-owner-tint, transparent);
+  background: var(--cs-owner-bg, var(--cs-bg, var(--cs-row-color, transparent)));
+  border: var(--cs-owner-border, var(--cs-border, none));
+  animation: var(--cs-owner-animation, var(--cs-enter-animation, none));
+}
+.cs-row[data-owner="true"] .cs-name-text { color: var(--cs-owner-color, var(--cs-name-color, var(--lcv-name-color, var(--cs-author-color, var(--cs-accent))))); }
+
+/* ---- Super Chat / Bits ---- */
+.cs-row[data-paid="true"] {
+  /* bridge OneComme's paid colors to the YouTube variable names chat_skins themes use */
+  --yt-live-chat-paid-message-primary-color: var(--lcv-background-color, #c4150d);
+  --yt-live-chat-paid-message-secondary-color: var(--lcv-background-color, #e62117);
+  --yt-live-chat-paid-message-color: var(--lcv-text-color, #ffffff);
+  --yt-live-chat-paid-message-header-color: var(--lcv-text-color, #ffffff);
+  --cs-accent: var(--cs-paid-color, var(--lcv-background-color, #ffd45c));
+  --cs-accent-glow: var(--cs-paid-glow, transparent);
+  --cs-accent-tint: var(--cs-paid-tint, transparent);
+  flex-wrap: wrap;
+  background: var(--cs-paid-body-bg, var(--lcv-background-color, var(--cs-bg, var(--cs-row-color, transparent))));
+  border: var(--cs-paid-border, var(--cs-border, none));
+  border-radius: var(--cs-paid-radius, var(--cs-radius, 0));
+  box-shadow: var(--cs-paid-shadow, var(--cs-shadow, none));
+  animation: var(--cs-paid-animation, var(--cs-enter-animation, none));
+}
+.cs-row[data-paid="true"] .cs-name-text { color: var(--cs-paid-name-color, var(--lcv-text-color, #ffffff)); }
+.cs-row[data-paid="true"] .cs-text { color: var(--cs-paid-text-color, var(--lcv-text-color, #ffffff)); -webkit-line-clamp: 99; }
+.cs-amount {
+  font-family: var(--cs-amount-font, inherit);
+  font-size: var(--cs-amount-size, 0.85em);
+  font-weight: 800;
+  color: var(--cs-paid-amount-color, var(--lcv-text-color, #ffffff));
+}
+
+/* ---- membership / sub / gift events ---- */
+.cs-row[data-join="true"] {
+  --cs-accent: var(--cs-join-color, #c58aff);
+  --cs-accent-glow: var(--cs-join-glow, transparent);
+  --cs-accent-tint: var(--cs-join-tint, transparent);
+  background: var(--cs-join-bg, var(--cs-bg, var(--cs-row-color, transparent)));
+  border: var(--cs-join-border, var(--cs-border, none));
+  border-radius: var(--cs-paid-radius, var(--cs-radius, 0));
+  animation: var(--cs-join-animation, var(--cs-enter-animation, none));
+}
+.cs-row[data-join="true"] .cs-name-text { color: var(--cs-join-name-color, var(--cs-join-color, #c58aff)); }
+.cs-join-text { color: var(--cs-join-text-color, inherit); font-size: 0.9em; }
+
+@media (prefers-reduced-motion: reduce) { .cs-list .cs-row { animation: none !important; } }
+
+/* ---- lifetime expiry (cs-render.js adds .fade-out before removing) ---- */
+.cs-list .cs-row.fade-out {
+  animation: var(--cs-exit-animation, cs-fade-out 0.6s ease forwards);
+}
+@keyframes cs-fade-out { to { opacity: 0; transform: translateY(-8px); } }
+
+/* ---- "name on top" overlay setting ---- */
+body.name-on-top .cs-block { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+body.name-on-top .cs-name { display: flex; margin-right: 0; }
+body.name-on-top .cs-text, body.name-on-top .cs-amount { display: block; }
+
+/* ---- danmaku scroll mode (cs-render.js drives transform per row) ---- */
+body.display-scroll .cs-list { display: block; padding: 0; }
+body.display-scroll .cs-list .cs-row {
+  position: absolute;
+  top: 0; left: 100vw;
+  margin: 0;
+  max-width: none;
+  white-space: nowrap;
+  /* the theme's enter animation would fight the inline transform transition */
+  animation: none;
+}
+body.display-scroll .cs-block { flex-wrap: nowrap; }
+body.display-scroll .cs-text { display: inline; white-space: nowrap; -webkit-line-clamp: none; }

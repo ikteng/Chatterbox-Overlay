@@ -1,11 +1,21 @@
-# Authoring a chat overlay theme (CSS-only)
+# Chat overlay themes
 
-A ready-to-copy starting point lives in [`starter-theme/`](./starter-theme/)
-— a `manifest.json` + `style.css` with every selector below stubbed out
-and commented. Copy that folder, rename it, zip it, and import it; or read
-on for the contract from scratch.
+Chatterbox runs two kinds of theme:
 
-A "simple" theme is just two files — no JS, no index.html:
+1. **CSS-only themes**: `manifest.json` + `style.css`. The app supplies
+   the page, the live chat connection and the markup. You only write CSS.
+2. **OneComme (わんコメ) templates**: a folder with its own `index.html`
+   that loads `../__origin/js/onesdk.js`. Import the OneComme `.zip` as
+   it is and it runs unmodified (see [OneComme templates](#onecomme-templates)).
+
+Both use the same `.cs-*` markup and `--cs-*` variables as the chat_skins
+OneComme templates. A chat_skins `style.css` therefore also works as a
+CSS-only theme: add a `manifest.json` next to it.
+
+## CSS-only themes
+
+A ready-to-copy starting point is in [`starter-theme/`](./starter-theme/).
+Copy it, rename it, zip it and import it from **Chat overlay**.
 
 ```
 your-theme/
@@ -13,12 +23,9 @@ your-theme/
   style.css
 ```
 
-Zip the two files at the **root** of the archive (not inside a subfolder)
-and import it from the control panel's theme gallery. The app provides the
-HTML page, the WebSocket connection to live chat, and the JS that builds
-the message markup below — your `style.css` only needs to style it.
+The files can sit at the zip root or inside one top-level folder.
 
-## manifest.json
+### manifest.json
 
 ```json
 {
@@ -29,66 +36,96 @@ the message markup below — your `style.css` only needs to style it.
 }
 ```
 
-- `id` — optional; a slug is generated from `name` if omitted.
-- `name` — required, shown in the theme gallery.
-- `icon` — optional [Iconify](https://icon-sets.iconify.design/) name, defaults to `mdi:monitor-screenshot`.
-- `font` — optional Google Fonts family spec (the part of a
-  `fonts.googleapis.com/css2?family=` URL after `family=`), lazy-loaded
-  automatically. Omit it and set `font-family` yourself in `style.css` if
-  you don't need a Google Font.
+- `id`: optional. A slug is generated from `name` if you leave it out.
+- `name`: required. Shown in the theme gallery.
+- `icon`: optional [Iconify](https://icon-sets.iconify.design/) name.
+- `font`: optional Google Fonts family spec (the part after `family=` in
+  a `fonts.googleapis.com/css2?family=` URL). The app loads it when the chat URL includes `fonts=1`.
+  You can also use `@import` in `style.css`.
+- `version`: used only by bundled themes. When the bundled version goes
+  up, the installed copy is replaced and the old one is moved to
+  `templates/__backup__/`.
 
-## The DOM your CSS targets
-
-Each chat message renders as:
+### The markup your CSS targets
 
 ```html
-<div class="msg" style="--author-color: #ffd56b">
-  <div class="meta">
-    <span class="time">3:45 PM</span>
-    <span class="plat youtube">[svg icon]</span>
-    <span class="badge-paid">$5</span>   <!-- only present on paid messages -->
-    <span class="author" style="color: #ffd56b">SomeUser</span>
+<div class="cs-list">
+  <div class="cs-row"
+       data-service="youtube|twitch"
+       data-owner="true|false" data-moderator="…" data-member="…"
+       data-paid="…"   <!-- Super Chat / Bits -->
+       data-join="…"   <!-- membership, sub, resub, gift redeemed -->
+       data-gift="…"   <!-- gifted memberships / subs -->
+       data-new="…"    <!-- first-time chatter -->
+       data-alt="…"    <!-- every other normal row, for alternating colors -->
+       data-event="resub"  <!-- only on events: the raw event type -->
+       style="--cs-author-color:#ff9ac1; --lcv-background-color:…; --lcv-text-color:…">
+    <div class="cs-avatar"><img></div>
+    <div class="cs-block">
+      <div class="cs-name">
+        <span class="cs-service"><svg/></span>   <!-- Chatterbox only -->
+        <span class="cs-name-text">SomeUser</span>
+        <img class="cs-badge">
+        <span class="cs-time">3:45 PM</span>       <!-- Chatterbox only -->
+      </div>
+      <div class="cs-amount">$5.00</div>           <!-- paid rows only -->
+      <div class="cs-join-text">…subscribed…</div> <!-- join/gift rows only -->
+      <div class="cs-text">message, emotes as <img></div>
+    </div>
   </div>
-  <span class="text">message text, may contain <img class="chat-emote"></span>
 </div>
 ```
 
-Events (follows, subs, donations, etc.) render similarly with extra classes:
+### Variables
 
-```html
-<div class="msg event event-sub" style="--author-color: #ffd56b">
-  <div class="meta">
-    <span class="plat twitch">[svg icon]</span>
-    <span class="author" style="color: #ffd56b">SomeUser</span>
-  </div>
-  <span class="text">optional message</span>
-  <div class="event-quote">...</div>          <!-- only if both a system message and quoted chat exist -->
-  <img class="event-sticker" src="...">        <!-- only if the event carries a sticker image -->
-</div>
-```
+You can usually restyle a theme from `:root` alone. Every variable has a
+default in the app's `base.css`, so set only the ones you need. The main
+ones:
 
-Style any of: `.msg`, `.msg.event`, `.event-{type}` (e.g. `.event-sub`,
-`.event-follow`), `.meta`, `.time`, `.plat`, `.badge-paid`, `.author`,
-`.text`, `.chat-emote`, `.event-quote`, `.event-sticker`.
+| Area | Variables |
+| --- | --- |
+| Text | `--cs-font`, `--cs-font-size`, `--cs-line-height`, `--cs-text-color`, `--cs-text-shadow`, `--cs-max-lines`, `--cs-emoji-size` |
+| Name | `--cs-name-font`, `--cs-name-size`, `--cs-name-weight`, `--cs-name-color`, `--cs-name-shadow`, `--cs-name-prefix`, `--cs-name-suffix`, `--cs-name-max-width` |
+| Row | `--cs-bg` (or `--cs-row-color`), `--cs-border`, `--cs-radius`, `--cs-shadow`, `--cs-padding`, `--cs-gap`, `--cs-backdrop`, `--cs-max-width`, `--cs-row-align`, `--cs-layout` |
+| List | `--cs-list-padding`, `--cs-safe-top/right/bottom/left` |
+| Colors | `--cs-main-color`, `--cs-sub-color`, `--cs-member-color`, `--cs-mod-color`, `--cs-owner-color`, `--cs-paid-color`, `--cs-join-color`, each with optional `-glow` and `-tint` variants |
+| Role rows | `--cs-member-bg/-border`, `--cs-mod-bg/-border`, `--cs-owner-bg/-border` |
+| Paid rows | `--cs-paid-body-bg`, `--cs-paid-border`, `--cs-paid-radius`, `--cs-paid-shadow`, `--cs-paid-name-color`, `--cs-paid-amount-color`, `--cs-paid-text-color`, `--cs-amount-font`, `--cs-amount-size` |
+| Join rows | `--cs-join-bg`, `--cs-join-border`, `--cs-join-name-color`, `--cs-join-text-color` |
+| Optional parts | `--cs-avatar-display/-size/-radius`, `--cs-badge-display/-size`, `--cs-time-display`, `--cs-service-display/-size/-padding/-radius/-bg/-fg`, `--cs-youtube-color`, `--cs-twitch-color`, `--cs-sticker-size` |
+| Animation | `--cs-enter-animation`, `--cs-member-animation`, `--cs-mod-animation`, `--cs-owner-animation`, `--cs-paid-animation`, `--cs-join-animation`, `--cs-exit-animation` |
 
-`--author-color` is set per-message as an inline CSS custom property —
-use it for borders/glows/accents (`border-color: var(--author-color)`).
+**Per-row values.** On every row, `--cs-accent`, `--cs-accent-glow` and
+`--cs-accent-tint` are set to that row's color: the chatter's own color,
+or the member, mod, owner, paid or join color for those rows. If
+`--cs-main-color` and `--cs-name-color` are unset, normal rows use
+`--cs-author-color` (the chatter's own name color).
 
-Your theme can also define its own custom properties (the bundled themes
-do this for tunable values, e.g. `--bubble-bg`, `--bubble-font-size`) and
-reference them from your own rules — those are theme-internal, not part
-of the contract.
+### Layout
 
-## What NOT to touch
+The renderer handles stacked and scrolling display modes, the
+name-on-top setting, and lifetime fade-out (`.cs-row.fade-out`).
+The theme supplies the visual styling for those states.
 
-Positioning/layout (`#feed`, scrolling vs. stacked mode, fade/slide
-animation hookup) is owned by the app's shared layout CSS, loaded before
-your `style.css`. Your rules can still override anything via specificity,
-but you generally only need to style **appearance** (colors, shape, font,
-spacing, enter/exit animation keyframes), not **position**.
+## OneComme templates
 
-## Removing live-data assumptions
+Import the template's ZIP from **Chat overlay**. A OneComme ZIP
+usually wraps everything in one folder, for example
+`chatskin-neon_cyber/index.html`. OneComme templates have no
+`manifest.json`, so one is generated from the folder name. You can also
+copy the folder straight into `templates/`.
 
-Don't assume any particular platform, author name, or message content —
-themes must render correctly for any author/color/platform/message the
-live chat or preview sends.
+The template's `<script src="../__origin/js/onesdk.js">` is served by
+Chatterbox's OneSDK shim, which feeds it YouTube and Twitch chat from this
+app. Supported: `OneSDK.setup`, `ready`, `connect`, `subscribe` for
+`comments`, `config` and `deleted`, `getCommentStyle`, `usePermission`,
+`PERM` and `sortByTimestamp`. Comments use OneComme's shape (`service`,
+`data.name`, `data.comment` as HTML, `data.profileImage`, `data.badges`,
+`data.isOwner`/`isModerator`/`isMember`/`isFirstTime`, `data.paidText`,
+`data.membership`, `data.hasGift`, `data.colors`). Chatterbox also
+attaches the original message as `comment.chatterbox`.
+
+The shim does not provide any other `__origin/` file that OneComme ships
+(its bundled Vue build, preset CSS and so on). A template that depends on
+those shows a warning on import. Copy the missing files into the template
+folder and point the template's `<script>`/`<link>` tags at the copies.

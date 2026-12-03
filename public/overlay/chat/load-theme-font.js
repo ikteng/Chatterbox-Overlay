@@ -1,7 +1,6 @@
-// Loads the Google Font named in this template's manifest.json, so every
-// bundled theme's index.html can stay identical instead of hardcoding its
-// own <link> per font.
+// Optional web fonts for themes that declare one in their manifest.
 (async () => {
+  if (new URLSearchParams(location.search).get('fonts') !== '1') return;
   try {
     const res = await fetch('manifest.json');
     const manifest = await res.json();

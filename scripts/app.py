@@ -122,7 +122,7 @@ async def handle_post_templates(request):
         return web.json_response({"error": "No file uploaded"}, status=400)
     zip_bytes = await field.read(decode=False)
     try:
-        manifest = templates.import_template(zip_bytes)
+        manifest = templates.import_template(zip_bytes, field.filename)
         return web.json_response(manifest)
     except ValueError as err:
         return web.json_response({"error": str(err)}, status=400)
@@ -149,11 +149,18 @@ async def handle_reveal_template(request):
 
 
 SHARED_CHAT_TEMPLATE = os.path.join(PUBLIC_DIR, "overlay", "chat", "chat-template.html")
+ONESDK_SHIM = os.path.join(PUBLIC_DIR, "overlay", "chat", "onesdk.js")
+
+
+async def handle_onesdk_shim(request):
+    # OneComme templates load ../__origin/js/onesdk.js relative to their own
+    # folder, i.e. /templates/__origin/js/onesdk.js. Answer with our shim.
+    return web.FileResponse(ONESDK_SHIM, headers={"Content-Type": "application/javascript; charset=utf-8"})
 
 
 async def handle_template_index(request):
     template_id = request.match_info["id"]
-    if any(c in template_id for c in ("/", "\\", "..")):
+    if template_id.startswith("__") or any(c in template_id for c in ("/", "\\", "..")):
         raise web.HTTPNotFound()
     folder = os.path.join(templates.TEMPLATES_DIR, template_id)
     if not os.path.isdir(folder):
@@ -196,6 +203,7 @@ def create_app():
     app.router.add_delete("/api/templates/{id}", handle_delete_template)
     app.router.add_post("/api/templates/{id}/reveal", handle_reveal_template)
     app.router.add_get("/ws", handle_ws)
+    app.router.add_get("/templates/__origin/js/onesdk.js", handle_onesdk_shim)
     app.router.add_get("/templates/{id}/index.html", handle_template_index)
     app.router.add_static("/templates", templates.TEMPLATES_DIR, show_index=False)
     app.router.add_static("/", PUBLIC_DIR, show_index=False)

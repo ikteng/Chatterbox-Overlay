@@ -100,6 +100,9 @@ def parse_irc_line(line):
             "id": tags.get("id") or f"{time.time()}-{random.random()}",
             "isPaid": bool(bits),
             "amount": f"{bits} Bits" if bits else None,
+            "paidColors": _bits_colors(bits) if bits else None,
+            "isFirstTime": tags.get("first-msg") == "1",
+            **parse_roles(badges),
         }
 
     m = _USERNOTICE_RE.match(rest)
@@ -119,6 +122,7 @@ def parse_irc_line(line):
             "badge": (tags.get("badges") or "").split(",")[0].split("/")[0] or None,
             "systemMessage": tags.get("system-msg", "").replace("\\s", " "),
             "isPaid": msg_id in _SUB_EVENTS,
+            **parse_roles(tags.get("badges")),
             "data": {
                 "subPlan": tags.get("msg-param-sub-plan"),
                 "subPlanName": (tags.get("msg-param-sub-plan-name") or "").replace("\\s", " ") or None,
@@ -133,6 +137,30 @@ def parse_irc_line(line):
             },
         }
     return None
+
+
+# Twitch's Cheer tier colors, so bit cheers get a per-tier color the same way
+# YouTube Super Chats do (exposed to themes as --lcv-background-color).
+_BITS_TIERS = [(10000, "#f43021", "#ffffff"), (5000, "#0099fe", "#ffffff"),
+               (1000, "#1db2a5", "#ffffff"), (100, "#9c3ee8", "#ffffff"), (1, "#979797", "#ffffff")]
+
+
+def _bits_colors(bits):
+    for floor, bg, fg in _BITS_TIERS:
+        if bits >= floor:
+            return {"background": bg, "text": fg}
+    return None
+
+
+def parse_roles(badges_str):
+    """Normalized role flags from the IRC `badges` tag, e.g. "broadcaster/1,subscriber/12"."""
+    names = {b.split("/")[0] for b in (badges_str or "").split(",") if b}
+    return {
+        "isOwner": "broadcaster" in names,
+        "isModerator": "moderator" in names,
+        "isMember": bool(names & {"subscriber", "founder"}),
+        "isVip": "vip" in names,
+    }
 
 
 def _to_int(val):

@@ -1,6 +1,5 @@
 {
   "id": "card",
-  "name": "Card",
-  "icon": "mdi:card-text-outline",
-  "font": "Inter:wght@500;700"
+  "name": "Studio",
+  "version": 4
 }

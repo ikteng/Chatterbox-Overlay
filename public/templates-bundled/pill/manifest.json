@@ -1,6 +1,5 @@
 {
   "id": "pill",
-  "name": "Pill",
-  "icon": "mdi:rounded-corner",
-  "font": "Quicksand:wght@500;700"
+  "name": "Soft Pop",
+  "version": 4
 }

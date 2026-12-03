@@ -2,6 +2,7 @@ import asyncio
 import json
 import re
 import time
+from collections import OrderedDict
 
 import aiohttp
 
@@ -91,6 +92,40 @@ def extract_badge(renderer):
     return badge
 
 
+def _argb_to_css(value):
+    """YouTube encodes Super Chat colors as ARGB ints (e.g. 4280191205)."""
+    if not isinstance(value, int):
+        return None
+    a = ((value >> 24) & 0xFF) / 255
+    r, g, b = (value >> 16) & 0xFF, (value >> 8) & 0xFF, value & 0xFF
+    return f"rgba({r}, {g}, {b}, {a:.3g})"
+
+
+def _paid_colors(bg, fg):
+    bg, fg = _argb_to_css(bg), _argb_to_css(fg)
+    return {"background": bg, "text": fg} if bg else None
+
+
+def extract_author(renderer):
+    """Avatar URL, badge images and normalized role flags for a chat item's author."""
+    thumbs = (renderer.get("authorPhoto") or {}).get("thumbnails") or []
+    badges = []
+    roles = {"isOwner": False, "isModerator": False, "isMember": False, "isVip": False}
+    for b in renderer.get("authorBadges") or []:
+        r = b.get("liveChatAuthorBadgeRenderer") or {}
+        icon_type = (r.get("icon") or {}).get("iconType")
+        custom = (r.get("customThumbnail") or {}).get("thumbnails") or []
+        if icon_type == "OWNER":
+            roles["isOwner"] = True
+        elif icon_type == "MODERATOR":
+            roles["isModerator"] = True
+        elif custom:
+            # Channel membership badges are the only ones with a custom image.
+            roles["isMember"] = True
+        badges.append({"label": r.get("tooltip") or "", "url": custom[-1]["url"] if custom else None})
+    return {"avatar": thumbs[-1]["url"] if thumbs else None, "badges": badges, **roles}
+
+
 def parse_actions(actions, seen):
     messages = []
     events = []
@@ -123,6 +158,8 @@ def parse_actions(actions, seen):
                 "badge": extract_badge(renderer),
                 "isPaid": is_paid,
                 "amount": amount,
+                "paidColors": _paid_colors(renderer.get("bodyBackgroundColor"), renderer.get("bodyTextColor")) if is_paid else None,
+                **extract_author(renderer),
                 "timestamp": int(time.time() * 1000),
             })
             continue
@@ -154,6 +191,7 @@ def parse_event_item(item, seen):
             "badge": extract_badge(renderer),
             "systemMessage": header,
             "isPaid": False,
+            **extract_author(renderer),
             "data": {"headerParts": header_parts},
             "timestamp": int(time.time() * 1000),
         }
@@ -180,6 +218,8 @@ def parse_event_item(item, seen):
             "systemMessage": amount,
             "isPaid": True,
             "amount": amount,
+            "paidColors": _paid_colors(renderer.get("backgroundColor"), renderer.get("authorNameTextColor")),
+            **extract_author(renderer),
             "data": {"amount": amount, "stickerUrl": sticker_url},
             "timestamp": int(time.time() * 1000),
         }
@@ -204,6 +244,7 @@ def parse_event_item(item, seen):
             "badge": None,
             "systemMessage": message,
             "isPaid": True,
+            **extract_author(header),
             "data": {},
             "timestamp": int(time.time() * 1000),
         }
@@ -227,11 +268,26 @@ def parse_event_item(item, seen):
             "badge": extract_badge(renderer),
             "systemMessage": message,
             "isPaid": False,
+            **extract_author(renderer),
             "data": {},
             "timestamp": int(time.time() * 1000),
         }
 
     return None
+
+
+class RecentChatIds:
+    def __init__(self, limit=4096):
+        self.limit = limit
+        self.ids = OrderedDict()
+
+    def __contains__(self, chat_id):
+        return chat_id in self.ids
+
+    def add(self, chat_id):
+        self.ids[chat_id] = None
+        if len(self.ids) > self.limit:
+            self.ids.popitem(last=False)
 
 
 class YouTubeAdapter:
@@ -240,7 +296,7 @@ class YouTubeAdapter:
         self.on_message = on_message
         self.on_status = on_status
         self.on_event = on_event
-        self.seen = set()
+        self.seen = RecentChatIds()
         self.running = False
         self.api_key = None
         self.client_version = None
