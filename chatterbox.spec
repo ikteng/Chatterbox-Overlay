@@ -1,6 +1,5 @@
 # PyInstaller build spec for the Python rewrite.
-# Build with: pyinstaller chatterbox.spec
-block_cipher = None
+# Build with: python -m PyInstaller chatterbox.spec
 
 a = Analysis(
     ["scripts/app.py"],
@@ -14,13 +13,12 @@ a = Analysis(
     excludes=[],
     noarchive=False,
 )
-pyz = PYZ(a.pure, a.zipped_data, cipher=block_cipher)
+pyz = PYZ(a.pure)
 
 exe = EXE(
     pyz,
     a.scripts,
     a.binaries,
-    a.zipfiles,
     a.datas,
     [],
     name="ChatterboxOverlay",

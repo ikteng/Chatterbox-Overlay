@@ -12,16 +12,15 @@ local Playwright driver instead.
 ## 1. Start the server (if not already running)
 
 ```bash
-cd "D:/Laptop/Github/Chatterbox-Overlay"
+# From the repository root:
 python scripts/app.py &
 timeout 30 bash -c 'until curl -sf http://localhost:4848/control/control.html >/dev/null; do sleep 1; done'
 ```
 
-- Port is fixed at **4848** (env `PORT` overrides it).
-- The real control-panel URL is `http://localhost:4848/control/control.html`
-  — **not** `/control.html` (404s) and not bare `/` (403s).
-- Stop it later with `lsof -ti:4848 -sTCP:LISTEN | xargs -r kill` (or find/kill
-  the python process) before relaunching, to avoid `EADDRINUSE`.
+- The default port is **4848**. Set `PORT` before launch to use a separate
+  instance for testing.
+- Open `http://localhost:4848/` to reach the control panel.
+- Stop the server you started when the check is finished.
 
 ## 2. Playwright driver
 
@@ -46,37 +45,15 @@ const { chromium } = require('playwright');
 (async () => {
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 1400, height: 700 } });
-  await page.goto('http://localhost:4848/control/control.html', { waitUntil: 'networkidle' });
-
-  await page.evaluate(() => {
-    document.querySelector('button.tab-btn[data-tab="design"]').click();
-  });
-  await page.waitForSelector('.design-layout');
-  await page.waitForTimeout(500);
+  await page.goto('http://localhost:4848/#overlay');
+  await page.frameLocator('#preview-frame').locator('.cs-row').first().waitFor();
 
   await page.screenshot({ path: 'out.png' });
   await browser.close();
 })();
 ```
 
-Run with `node check.js`, then **actually look at `out.png`** with the Read
-tool — a blank or truncated frame is a failure to render, not success.
-
-## Gotchas hit before
-
-- **Tab buttons live in a scrolling sidebar.** `page.click(selector)` times
-  out with "element is outside of the viewport" even though the locator
-  resolves — Playwright won't force-scroll past the sidebar's own overflow.
-  Use `page.evaluate(() => el.click())` to dispatch the click directly
-  instead of simulating a real pointer interaction.
-- **CSS Grid `align-items: start` silently breaks scrollable grid children.**
-  If a grid container has an explicit `height` but a child with
-  `overflow-y: auto` still won't scroll, check whether `align-items: start`
-  (the default-ish layout choice) is letting the row track size to content.
-  Fix: `grid-template-rows: minmax(0, 1fr)` + `align-items: stretch`, plus
-  `min-height: 0` on the scrolling child (flex/grid children default to
-  `min-height: auto`, which blocks shrink-to-fit even with a defined height
-  elsewhere in the chain).
-- To confirm a column is genuinely scrollable without eyeballing pixels,
-  `page.evaluate` and compare `el.scrollHeight > el.clientHeight` — cheaper
-  than a screenshot and catches regressions in a loop/test.
+Run with `node check.js` and inspect `out.png` for blank or clipped content.
+At narrow widths, use **Toggle navigation** to open the sidebar before
+testing its links. For a scrollable element, use `page.evaluate` to compare
+its `scrollHeight` with its `clientHeight`.

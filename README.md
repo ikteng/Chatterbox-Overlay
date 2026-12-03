@@ -9,59 +9,59 @@ Free, local, unified chat overlay for YouTube and Twitch live streams — no API
 
 Both platforms also surface non-text chat events — Twitch subs/resubs/gift subs/raids (`USERNOTICE`), YouTube memberships/Super Stickers/gift memberships — as a distinct event stream alongside regular chat messages.
 
-Both normalize into one message format and stream over a local WebSocket to:
-- a **control panel** (`control.html`) to connect/disconnect each platform and watch the unified log
-- an **OBS overlay** — a transparent browser-source page you drop into OBS.
+Both normalize chat and events and send them over a local WebSocket to the control panel and the transparent OBS browser sources.
 
-The overlay's look comes from a **template**: a self-contained HTML/CSS/JS package, OneComme-style. Four templates ship built in (Pill, Minimal, Card, Neon), and you can import your own as a `.zip`. Any of them can also switch to a **scrolling (Danmaku-style) display mode**, where messages fly across the screen bullet-comment style instead of stacking in a list.
+The overlay's look comes from a **template**. Four matching chat and alert styles ship built in (Soft Pop, Broadcast, Studio, and Arcade), and you can import your own chat template as a ZIP. Built-in chat styles also support scrolling (Danmaku-style) messages.
 
 ## Setup
 
 ```
-pip install -r scripts/requirements.txt
+python -m pip install -r scripts/requirements.txt
 python scripts/app.py
 ```
 
-Then open:
-- Control panel: http://localhost:4848/control.html
-- OBS overlay: shown on the control panel's Overlay tab (depends on the selected template, e.g. `http://localhost:4848/templates/pill/index.html`)
+Open [Chatterbox Overlay](http://localhost:4848/) once the server starts.
 
 ### Building a standalone .exe
 
 ```
-pyinstaller chatterbox.spec
+python -m pip install pywebview pyinstaller
+python -m PyInstaller chatterbox.spec
 ```
 
 The packaged app (`dist/ChatterboxOverlay.exe`) opens its own native window via pywebview — no browser or console needed.
 
 ## Control panel
 
-The control panel (`control.html`) is organized into four tabs:
-- **Sources** — connect/disconnect YouTube and Twitch, with a live status dot and running message count per platform.
-- **Design** — pick a template from the gallery (or import your own `.zip`), with a live preview. Templates own their entire look — there's no separate color/bubble styling to configure. Each card has a folder icon that reveals the template's files in your OS file explorer, for editing in your own editor/IDE.
-- **Overlay** — max messages and auto-fade settings, plus a one-click copy button for the overlay URL.
-- **Filters** — NG word/username lists.
+- **Overview** shows incoming chat and stream events, connection status, and both OBS URLs. Filter the feed by platform or clear the view locally.
+- **Connections** accepts a Twitch channel name or URL and a YouTube live video URL or ID. The panel remembers the last submitted source in the current browser.
+- **Chat overlay** includes built-in and imported templates, an automatic sample feed, stacked or scrolling chat, and message limits and timing.
+- **Alerts** includes matching themes, automatic silent samples, a manual sound test, and duration and sound controls.
+- **Filters** supports blocked words and usernames plus TXT import and export.
 
-All of these are saved to the server (`settings.json`) via "Save settings", so the overlay link for the saved template (shown on the Overlay tab, no query string needed) always reflects your saved configuration — settings persist across restarts and apply even if OBS has cached the URL.
+Use **Save settings** on each editor to apply its changes. Saved settings persist across app restarts.
 
 ## Custom templates
 
-A template is a folder (or `.zip`) containing:
-- `manifest.json` — `{ "id": "my-template", "name": "My Template" }` (an optional `"icon"` field, any [Iconify](https://icon-sets.iconify.design/) name, is used for its gallery card)
-- `index.html` — the overlay markup, loaded directly into the overlay iframe/browser source
-- any `style.css`/`script.js`/assets it references itself
+Import a ZIP from **Chat overlay**, or copy a folder into `templates/`. Three kinds of template work:
 
-`index.html` must load the shared host script (`<script src="/overlay/template-host.js"></script>`) before its own script. The host owns the WebSocket connection and the live-preview sample-message bridge, and calls globals your template's own script defines:
-- `window.onConfigUpdate(cfg)` — called on load and whenever settings change; `cfg` is `{ max, lifetime }`
-- `window.onChatMessage(msg)` — called per chat message: `{ platform, id, author, message, messageParts, color, badge, isPaid, amount, timestamp }`. `amount` is the Super Chat purchase amount text (e.g. "$5.00") when `isPaid` is true on YouTube; `null`/absent otherwise.
-- `window.onChatEvent(evt)` (optional) — called per platform event (Twitch subs/resubs/gift subs/raids, YouTube memberships/Super Stickers/gift memberships): `{ platform, eventType, id, author, message, messageParts, color, badge, systemMessage, isPaid, data, timestamp }`. `systemMessage` is a human-readable summary (e.g. "Alice subscribed for 5 months!"); `data` carries event-specific fields (sub months, gift counts, raid viewer count, sticker URL, etc.). Templates that don't define this hook simply won't render events — chat messages are unaffected.
+- **CSS-only themes**: `manifest.json` + `style.css`. The app supplies the page and the `.cs-row` markup.
+- **OneComme (わんコメ) templates**: import the OneComme template `.zip` as it is. Its `../__origin/js/onesdk.js` is answered by Chatterbox's OneSDK shim, so it receives YouTube and Twitch chat from this app with no changes. No `manifest.json` is needed.
+- **Fully custom pages**: your own `index.html`. Load `/overlay/chat/onesdk.js` and use the same `OneSDK` API.
 
-Zip it up (manifest.json and index.html at the zip root) and import it from the Design tab. Imported templates can be deleted from the gallery at any time (except the one currently selected).
+The CSS-only markup and variables match the chat_skins OneComme templates, so a chat_skins `style.css` also works as a CSS-only theme. See [public/templates-bundled/THEME_AUTHORING.md](public/templates-bundled/THEME_AUTHORING.md) for the markup, the variables and what the OneSDK shim supports.
+
+Imported templates can be deleted from the gallery at any time (except the one currently selected).
 
 ## Using in OBS
 
-1. Open the **control panel**, pick a template on the **Design** tab and your settings on the **Overlay** tab, and click **Save settings**. Use **Copy** next to the link to copy it to your clipboard.
-2. Add a **Browser Source** in OBS and paste that link as the URL.
+1. Open **Chat overlay**, select a template, and click **Save settings**.
+2. In **Overview**, go to **Add to OBS** and copy the **Chat overlay** URL.
+3. In OBS, add a **Browser Source** and paste the URL. Repeat with the **Alert box** URL if you want stream alerts.
+
+The chat URL follows the selected template when you save it. Existing direct template URLs still open their specific templates.
+
+Built-in overlays use local assets and system fonts by default. Add `?fonts=1` to the chat URL to load the web font declared by your chosen theme. Imported HTML and CSS can load their own resources.
 
 ## Filtering (NG words / users)
 

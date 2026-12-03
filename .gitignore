@@ -4,3 +4,4 @@ dist/
 build/
 .venv/
 __pycache__/
+/chat_skins_100.zip
