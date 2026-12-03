@@ -2,6 +2,8 @@ import copy
 import json
 import os
 import sys
+import tempfile
+import threading
 
 BASE_DIR = os.path.dirname(sys.executable) if getattr(sys, "frozen", False) else os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SETTINGS_PATH = os.path.join(BASE_DIR, "settings.json")
@@ -108,11 +110,19 @@ def load():
 
 
 def save(settings):
-    with open(SETTINGS_PATH, "w", encoding="utf-8") as f:
-        json.dump(settings, f, indent=2)
+    temp_path = None
+    try:
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=BASE_DIR, delete=False) as f:
+            temp_path = f.name
+            json.dump(settings, f, indent=2)
+        os.replace(temp_path, SETTINGS_PATH)
+    finally:
+        if temp_path and os.path.exists(temp_path):
+            os.unlink(temp_path)
 
 
 current = load()
+_update_lock = threading.Lock()
 
 
 def get():
@@ -121,9 +131,11 @@ def get():
 
 def update(partial):
     global current
-    current = _merge_settings(partial, current["ngWords"], current["ngUsers"], current["overlay"], current["alerts"])
-    save(current)
-    return current
+    with _update_lock:
+        updated = _merge_settings(partial, current["ngWords"], current["ngUsers"], current["overlay"], current["alerts"])
+        save(updated)
+        current = updated
+        return updated
 
 
 def is_blocked(message):

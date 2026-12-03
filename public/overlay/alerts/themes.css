@@ -1,43 +1,70 @@
-/* Alert-box themes — visually matched to the Design tab's chat templates. */
+/* Match the four built-in chat styles. The saved theme IDs stay stable. */
 
-/* pill (default) — Baloo 2, purple/pink glow pill */
+/* Soft Pop */
 body[data-theme="pill"] .alert-card,
 body:not([data-theme]) .alert-card {
-  font-family: 'Baloo 2', 'Segoe UI', sans-serif;
-  background: linear-gradient(135deg, rgba(20, 20, 32, 0.92), rgba(40, 20, 60, 0.92));
-  border: 2px solid rgba(255, 255, 255, 0.15);
-  border-radius: 18px;
+  background: #f8f0ff;
+  border: 1px solid #ead4ff;
+  border-radius: 20px 20px 20px 7px;
+  box-shadow: 0 5px 0 #bd9ce4, 0 8px 20px #19112755;
+  color: #281f37;
 }
+body[data-theme="pill"] .alert-icon,
+body:not([data-theme]) .alert-icon {
+  background: #e9dcf8;
+  color: #60418b;
+}
+body[data-theme="pill"] .alert-author,
+body:not([data-theme]) .alert-author { color: #60418b; }
 
-/* minimal — Work Sans, borderless, text-forward */
+/* Broadcast */
 body[data-theme="minimal"] .alert-card {
-  font-family: 'Work Sans', -apple-system, Segoe UI, Roboto, sans-serif;
-  background: rgba(0, 0, 0, 0.55);
-  border: none;
-  border-radius: 10px;
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5);
+  gap: 12px;
+  background: #121925df;
+  border: 1px solid #cedffa33;
+  border-radius: 6px;
+  box-shadow: 0 4px 16px #060a1250;
 }
-body[data-theme="minimal"] .alert-icon { background: transparent; filter: drop-shadow(0 1px 3px rgba(0,0,0,0.8)); }
-body[data-theme="minimal"] .alert-title { opacity: 0.6; }
+body[data-theme="minimal"] .alert-icon {
+  width: 38px;
+  height: 38px;
+  background: transparent;
+  color: #c9e6ff;
+}
+body[data-theme="minimal"] .alert-title,
+body[data-theme="minimal"] .alert-author { color: #c9e6ff; }
 
-/* card — Inter, sharp card with left accent bar */
+/* Studio */
 body[data-theme="card"] .alert-card {
-  font-family: 'Inter', -apple-system, Segoe UI, Roboto, sans-serif;
-  background: linear-gradient(135deg, rgba(28, 29, 36, 0.94), rgba(20, 21, 26, 0.94));
-  border: 1px solid rgba(255,255,255,0.08);
-  border-left: 5px solid var(--alert-accent, #7c5cff);
-  border-radius: 8px;
+  background: #20283af5;
+  border: 1px solid #bacdfb30;
+  border-inline-start: 4px solid var(--alert-accent);
+  border-radius: 10px;
+  box-shadow: 0 8px 24px #080b1380;
 }
-body[data-theme="card"] .alert-icon { border-radius: 10px; }
+body[data-theme="card"] .alert-icon {
+  background: #a4c4ff20;
+  border-radius: 9px;
+  color: var(--alert-accent);
+}
 
-/* neon — Rajdhani, magenta/cyan glow outline */
+/* Arcade */
 body[data-theme="neon"] .alert-card {
-  font-family: 'Rajdhani', -apple-system, Segoe UI, Roboto, sans-serif;
-  background: radial-gradient(120% 140% at 0% 0%, rgba(40, 20, 50, 0.7), rgba(10, 8, 18, 0.85));
-  border: 1px solid var(--alert-accent, #ff3df0);
-  border-radius: 12px;
-  box-shadow: 0 0 20px var(--alert-accent, #ff3df0), 0 10px 40px rgba(0,0,0,0.5), 0 0 2px var(--alert-accent, #ff3df0) inset;
+  background: #102721fa;
+  border: 1px solid #6ae6bb;
+  border-inline-start-width: 4px;
+  border-radius: 3px;
+  box-shadow: 4px 4px 0 #081912;
+  color: #eafff6;
 }
-body[data-theme="neon"] .alert-icon { box-shadow: 0 0 16px var(--alert-glow, rgba(255,61,240,0.6)); }
-body[data-theme="neon"] .alert-title { text-shadow: 0 0 6px var(--alert-accent, #ff3df0); }
-body[data-theme="neon"] .alert-main .alert-author { text-shadow: 0 0 8px var(--alert-accent, #ffd56b); }
+body[data-theme="neon"] .alert-icon {
+  background: #28493d;
+  border: 1px solid #45836d;
+  border-radius: 3px;
+  color: #adf9da;
+}
+body[data-theme="neon"] .alert-title {
+  color: #8df5cf;
+  font-family: ui-monospace, Consolas, monospace;
+}
+body[data-theme="neon"] .alert-author { color: #ffb9a5; }

@@ -1,78 +1,98 @@
-// ---- platform cards ----
-// Elements are looked up once at startup and cached per platform, since
-// updateStatus/updateCount run on every chat message on the WS hot path.
-const platformEls = {};
-document.querySelectorAll('.platform-card').forEach(card => {
+const platformCards = new Map();
+const statusLabels = {
+  connected: 'Connected',
+  connecting: 'Connecting',
+  reconnecting: 'Reconnecting',
+  error: 'Needs attention',
+  stopped: 'Disconnected',
+};
+
+for (const card of document.querySelectorAll('.platform-card')) {
   const platform = card.dataset.platform;
-  platformEls[platform] = {
-    card,
-    urlInput: card.querySelector('[data-url]'),
-    connectBtn: card.querySelector('.btn-connect'),
-    stopBtn: card.querySelector('.btn-stop'),
-    statusText: card.querySelector('.status-text'),
-    dot: card.querySelector('.dot'),
+  const input = card.querySelector('[data-url]');
+  const connect = card.querySelector('.btn-connect');
+  const stop = card.querySelector('.btn-stop');
+  const source = {
+    card, input, connect, stop,
+    detail: card.querySelector('.status-text'),
+    error: card.querySelector('.source-error'),
     badge: card.querySelector('.count-badge'),
-    pill: document.querySelector(`.status-pill[data-platform="${platform}"]`),
+    summary: document.querySelector('[data-source-summary="' + platform + '"]'),
+    status: 'stopped',
+    active: false,
+    pendingAction: '',
   };
-});
+  platformCards.set(platform, source);
 
-Object.entries(platformEls).forEach(([platform, els]) => {
-  const { card, urlInput, connectBtn, stopBtn, statusText, dot, badge } = els;
+  const storageKey = 'chatterbox-source-' + platform;
+  try {
+    input.value = localStorage.getItem(storageKey) || '';
+  } catch {
+    // Connecting works when storage is unavailable.
+  }
 
-  connectBtn.addEventListener('click', async () => {
-    const url = urlInput.value.trim();
-    if (!url) return;
-    card.classList.remove('is-error');
-    statusText.textContent = 'Connecting...';
-    const res = await fetch('/api/connect', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ platform, url })
-    });
-    const data = await res.json();
-    if (data.error) {
-      statusText.textContent = 'Error: ' + data.error;
-      card.classList.add('is-error');
+  card.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const url = input.value.trim();
+    if (!url || source.pendingAction) return;
+    source.pendingAction = 'Connecting…';
+    setSourceError(source, '');
+    renderSourceButtons(source);
+    try {
+      await postJson('/api/connect', { platform, url });
+      try { localStorage.setItem(storageKey, url); } catch { /* optional preference */ }
+    } catch (error) {
+      setSourceError(source, error.message);
+    } finally {
+      source.pendingAction = '';
+      renderSourceButtons(source);
     }
   });
 
-  stopBtn.addEventListener('click', async () => {
-    await fetch('/api/disconnect', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ platform })
-    });
-    dot.className = 'dot';
-    statusText.textContent = 'Not connected';
-    card.classList.remove('is-connected', 'is-error');
-    if (badge) badge.textContent = '0 msgs';
-    syncStatusPill(platform, '');
+  stop.addEventListener('click', async () => {
+    source.pendingAction = 'Disconnecting…';
+    setSourceError(source, '');
+    renderSourceButtons(source);
+    try {
+      await postJson('/api/disconnect', { platform });
+      updateSource(platform, { status: 'stopped', text: 'Disconnected', active: false, count: 0 });
+    } catch (error) {
+      setSourceError(source, error.message);
+    } finally {
+      source.pendingAction = '';
+      renderSourceButtons(source);
+    }
   });
-});
-
-function syncStatusPill(platform, status) {
-  const pill = platformEls[platform] && platformEls[platform].pill;
-  if (!pill) return;
-  const dot = pill.querySelector('.dot');
-  dot.className = 'dot ' + status;
-  pill.classList.toggle('is-connected', status === 'connected');
 }
 
-function updateStatus(platform, status, text) {
-  syncStatusPill(platform, status === 'stopped' ? '' : status);
-  const els = platformEls[platform];
-  if (!els) return;
-  els.dot.className = 'dot ' + status;
-  els.statusText.textContent = text;
-  els.card.classList.toggle('is-connected', status === 'connected');
-  els.card.classList.toggle('is-error', status === 'error');
-  if (status === 'stopped' && els.badge) {
-    els.badge.textContent = '0 msgs';
-  }
+function setSourceError(source, message) {
+  source.error.hidden = !message;
+  source.error.textContent = message;
+}
+
+function renderSourceButtons(source) {
+  source.connect.disabled = Boolean(source.pendingAction) || ['connecting', 'reconnecting'].includes(source.status);
+  source.stop.disabled = Boolean(source.pendingAction) || !source.active;
+  source.connect.textContent = source.pendingAction === 'Connecting…' ? source.pendingAction : source.status === 'connected' ? 'Reconnect' : 'Connect';
+  source.stop.querySelector('.btn-label').textContent = source.pendingAction === 'Disconnecting…' ? source.pendingAction : 'Disconnect';
+}
+
+function updateSource(platform, { status, text, active, count }) {
+  const source = platformCards.get(platform);
+  if (!source) return;
+  source.status = status;
+  source.active = active ?? status !== 'stopped';
+  source.card.dataset.status = status;
+  source.detail.textContent = text || statusLabels[status] || status;
+  source.summary.dataset.status = status;
+  source.summary.querySelector('.source-state span:last-child').textContent = statusLabels[status] || status;
+  if (count !== undefined) updateCount(platform, count);
+  renderSourceButtons(source);
+  const connected = Array.from(platformCards.values()).filter(item => item.status === 'connected').length;
+  document.getElementById('source-summary').textContent = connected + ' of ' + platformCards.size + ' connected';
 }
 
 function updateCount(platform, count) {
-  const els = platformEls[platform];
-  if (!els || !els.badge) return;
-  els.badge.textContent = count + (count === 1 ? ' msg' : ' msgs');
+  const source = platformCards.get(platform);
+  if (source) source.badge.textContent = count + (count === 1 ? ' message' : ' messages');
 }

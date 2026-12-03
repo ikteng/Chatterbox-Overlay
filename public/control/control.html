@@ -1,305 +1,157 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8" />
-<title>Chatterbox Overlay — Control Panel</title>
-<script src="https://cdn.jsdelivr.net/npm/iconify-icon@2.1.0/dist/iconify-icon.min.js"></script>
-<link rel="stylesheet" href="base.css" />
-<link rel="stylesheet" href="layout.css" />
-<link rel="stylesheet" href="platform-cards/platform-cards.css" />
-<link rel="stylesheet" href="settings/settings.css" />
-<link rel="stylesheet" href="theme-gallery/theme-gallery.css" />
-<link rel="stylesheet" href="chat-log/chat-log.css" />
-<link rel="stylesheet" href="responsive.css" />
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#101119" />
+  <title>Chatterbox Overlay</title>
+  <link rel="stylesheet" href="base.css" />
+  <link rel="stylesheet" href="layout.css" />
 </head>
 <body>
-  <div class="topbar">
-    <button class="hamburger-btn" id="hamburger-btn" title="Open menu" aria-label="Open menu"><iconify-icon class="icon" icon="mdi:menu"></iconify-icon></button>
-    <h1>Chatterbox Overlay</h1>
-    <div class="status-pills" id="status-pills">
-      <span class="status-pill" data-platform="youtube"><span class="dot"></span> YouTube</span>
-      <span class="status-pill" data-platform="twitch"><span class="dot"></span> Twitch</span>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="#overview"><span class="brand-mark"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l1.8-3.3A8.5 8.5 0 1 1 21 11.5zM8 12h.01m4 0h.01m4 0h.01"/></svg></span><span>Chatterbox<small>OVERLAY STUDIO</small></span></a>
+      <nav aria-label="Workspace">
+        <p class="nav-label">Workspace</p>
+        <a class="tab-btn" href="#overview" data-tab="overview"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h7v7H3zm11 0h7v7h-7zM3 14h7v7H3zm11 0h7v7h-7z"/></svg>Overview</a>
+        <a class="tab-btn" href="#sources" data-tab="sources"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8a9 9 0 0 0 0 8m14-8a9 9 0 0 1 0 8M8 10a4 4 0 0 0 0 4m8-4a4 4 0 0 1 0 4m-4-2h.01"/></svg>Connections</a>
+        <a class="tab-btn" href="#overlay" data-tab="overlay"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18v13H3zm5 17h8m-4-4v4"/></svg>Chat overlay</a>
+        <a class="tab-btn" href="#alerts" data-tab="alerts"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 8-3 8h18s-3-1-3-8m-8 12a2 2 0 0 0 4 0"/></svg>Alerts</a>
+        <a class="tab-btn" href="#filters" data-tab="filters"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s7-3.5 7-10V5l-7-3-7 3v7c0 6.5 7 10 7 10zm-3-10 2 2 4-4"/></svg>Filters</a>
+      </nav>
+      <div class="sidebar-footer"><span class="feature-icon"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18v13H3zm5 17h8m-4-4v4"/></svg></span><div><strong>OBS browser sources</strong><a href="#obs">View setup links <svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a></div></div>
+    </aside>
+    <div class="workspace">
+      <header class="topbar">
+        <button class="menu-button secondary" type="button" id="menu-button" aria-label="Toggle navigation" aria-expanded="false" aria-controls="sidebar"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+        <span class="breadcrumb">Workspace <span>/</span> <strong id="page-label">Overview</strong></span>
+        <div class="server-status" id="server-status" role="status"><span class="dot"></span><span>Connecting to local server</span></div>
+      </header>
+      <main id="main-content">
+        <section class="tab-panel" data-tab="overview">
+          <div class="hero">
+            <div class="hero-content"><h1>Your stream chat,<br />in one place.</h1><p>Bring Twitch and YouTube chat together, style it, and put it on stream with OBS.</p><a class="primary hero-button" href="#sources"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8a9 9 0 0 0 0 8m14-8a9 9 0 0 1 0 8M8 10a4 4 0 0 0 0 4m8-4a4 4 0 0 1 0 4m-4-2h.01"/></svg> Connect a stream <svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a></div>
+            <div class="hero-art" aria-hidden="true"><div class="hero-orbit orbit-outer"></div><div class="hero-orbit orbit-inner"></div><div class="art-bubble art-bubble-main"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l1.8-3.3A8.5 8.5 0 1 1 21 11.5zM8 12h.01m4 0h.01m4 0h.01"/></svg></div><div class="art-bubble art-bubble-twitch"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3h17v12l-5 5h-4l-3 3v-3H4zm6 5v5m6-5v5"/></svg></div><div class="art-bubble art-bubble-youtube"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7q0-2 2-2h14q2 0 2 2v10q0 2-2 2H5q-2 0-2-2zm7 2 5 3-5 3z"/></svg></div><i class="spark spark-one"></i><i class="spark spark-two"></i><i class="spark spark-three"></i></div>
+          </div>
+          <div class="overview-grid">
+            <section class="panel monitor">
+              <div class="panel-heading"><div><h2>Live chat</h2><p>Incoming messages and stream events</p></div><button class="secondary" id="clear-feed" type="button" disabled>Clear view</button></div>
+              <div class="feed-tools"><label class="sr-only" for="feed-filter">Filter activity by platform</label><select id="feed-filter"><option value="all">All platforms</option><option value="twitch">Twitch</option><option value="youtube">YouTube</option></select></div>
+              <div class="feed-scroll" id="feed-scroll">
+                <div class="feed-empty" id="feed-empty"><span class="feature-icon"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l1.8-3.3A8.5 8.5 0 1 1 21 11.5zM8 12h.01m4 0h.01m4 0h.01"/></svg></span><strong>Waiting for chat</strong><p>Connect a stream to see messages here.</p></div>
+                <ol id="live-feed" aria-label="Recent stream activity"></ol>
+              </div>
+            </section>
+            <section class="panel connection-summary">
+              <div class="panel-heading"><div><h2>Connections</h2><p id="source-summary">0 of 2 connected</p></div><a class="text-link" href="#sources">Manage <svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a></div>
+              <div class="service-row" data-source-summary="twitch"><span class="service-icon twitch"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3h17v12l-5 5h-4l-3 3v-3H4zm6 5v5m6-5v5"/></svg></span><strong>Twitch</strong><span class="source-state"><span class="dot"></span><span>Disconnected</span></span></div>
+              <div class="service-row" data-source-summary="youtube"><span class="service-icon youtube"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7q0-2 2-2h14q2 0 2 2v10q0 2-2 2H5q-2 0-2-2zm7 2 5 3-5 3z"/></svg></span><strong>YouTube</strong><span class="source-state"><span class="dot"></span><span>Disconnected</span></span></div>
+              <div class="next-step"><span class="feature-icon"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18v13H3zm5 17h8m-4-4v4"/></svg></span><div><strong>Make it yours</strong><p>Choose a chat style and preview it before going live.</p><a class="text-link" href="#overlay">Customize chat <svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a></div></div>
+            </section>
+          </div>
+          <section class="panel obs-panel" id="obs" tabindex="-1">
+            <div class="panel-heading"><div><h2>Add to OBS</h2><p>In OBS, add a Browser Source and paste the URL. Use a separate source for each overlay.</p></div></div>
+            <div class="obs-grid"><div class="obs-source"><span class="feature-icon"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18v13H3zm5 17h8m-4-4v4"/></svg></span><div class="obs-source-info"><strong>Chat overlay</strong><a id="overlay-link" target="_blank" rel="noopener"></a></div><button type="button" class="btn-copy secondary" id="btn-copy-link"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 8h12v12H8zM4 16V4h12"/></svg><span class="btn-label">Copy URL</span></button></div><div class="obs-source"><span class="feature-icon"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 8-3 8h18s-3-1-3-8m-8 12a2 2 0 0 0 4 0"/></svg></span><div class="obs-source-info"><strong>Alert box</strong><a id="alert-link" target="_blank" rel="noopener"></a></div><button type="button" class="btn-copy secondary" id="btn-copy-alert-link"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 8h12v12H8zM4 16V4h12"/></svg><span class="btn-label">Copy URL</span></button></div></div>
+          </section>
+        </section>
+        <section class="tab-panel" data-tab="sources" hidden>
+          <div class="page-heading"><h1>Connections</h1><p>Connect the public chats you want to bring into Chatterbox.</p></div>
+          <div class="source-grid">
+            <form class="platform-card panel" data-platform="twitch">
+          <div class="platform-card-head"><span class="service-icon twitch"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3h17v12l-5 5h-4l-3 3v-3H4zm6 5v5m6-5v5"/></svg></span><div><h2>Twitch</h2><div class="status-text" role="status">Disconnected</div></div><span class="count-badge">0 messages</span></div>
+          <label for="source-twitch">Channel name or URL</label>
+          <input type="text" id="source-twitch" data-url placeholder="https://www.twitch.tv/channelname" required autocomplete="off" spellcheck="false" />
+          <div class="row"><button class="btn-connect primary" type="submit">Connect</button><button type="button" class="btn-stop secondary" disabled><span class="btn-label">Disconnect</span></button></div>
+          <p class="source-error" role="status" hidden></p>
+        </form>
+            <form class="platform-card panel" data-platform="youtube">
+          <div class="platform-card-head"><span class="service-icon youtube"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7q0-2 2-2h14q2 0 2 2v10q0 2-2 2H5q-2 0-2-2zm7 2 5 3-5 3z"/></svg></span><div><h2>YouTube Live</h2><div class="status-text" role="status">Disconnected</div></div><span class="count-badge">0 messages</span></div>
+          <label for="source-youtube">Live video URL or ID</label>
+          <input type="text" id="source-youtube" data-url placeholder="https://www.youtube.com/watch?v=..." required autocomplete="off" spellcheck="false" />
+          <div class="row"><button class="btn-connect primary" type="submit">Connect</button><button type="button" class="btn-stop secondary" disabled><span class="btn-label">Disconnect</span></button></div>
+          <p class="source-error" role="status" hidden></p>
+        </form>
+          </div>
+          <a class="text-link back-link" href="#overview">View live chat <svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
+        </section>
+        <section class="tab-panel" data-tab="overlay" hidden>
+          <div class="page-heading"><h1>Chat overlay</h1><p>Choose how viewer messages look in OBS.</p></div>
+          <div class="editor-grid">
+            <form class="panel editor" id="chat-settings">
+              <div class="panel-heading"><div><h2>Appearance</h2><p>Choose a template or import a ZIP.</p></div><button type="button" class="secondary" id="btn-import-template"><span class="btn-label">Import ZIP</span></button><input type="file" id="template-file-input" accept=".zip" hidden /></div>
+              <div class="theme-gallery" id="theme-gallery" aria-label="Chat templates"></div>
+              <div class="field-grid">
+                <div><label for="opt-mode">Display mode</label><select id="opt-mode"><option value="stacked">Stacked chat</option><option value="scroll">Scrolling (Danmaku)</option></select></div>
+                <div><label for="opt-name-layout">Username position</label><select id="opt-name-layout"><option value="inline">Next to the message</option><option value="top">Above the message</option></select></div>
+                <div><label for="opt-max">Message limit</label><input type="number" id="opt-max" min="1" max="100" step="1" required value="20" /></div>
+                <div><label for="opt-lifetime">Hide messages after</label><input type="number" id="opt-lifetime" min="0" step="any" required value="0" aria-describedby="lifetime-hint" /><small id="lifetime-hint">Seconds · 0 keeps messages visible</small></div>
+              </div>
+              <div class="save-row"><button type="button" class="btn-save primary" disabled><span class="btn-label">Save settings</span></button><span class="save-note" id="save-note" role="status"></span></div>
+            </form>
+            <section class="panel preview-panel">
+              <div class="panel-heading">
+                <div><h2>Chat preview</h2><p>Sample messages play automatically.</p></div>
+                <div class="preview-actions">
+                  <button type="button" class="secondary" id="btn-sample-chat" disabled>Add message</button>
+                  <button type="button" class="secondary" id="btn-pause-chat" disabled>Pause samples</button>
+                </div>
+              </div>
+              <div class="preview-frame-wrap"><iframe title="Chat preview" class="preview-frame" id="preview-frame" sandbox="allow-scripts allow-same-origin"></iframe></div>
+            </section>
+          </div>
+          <a class="text-link back-link" href="#obs">Get the OBS URL <svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
+        </section>
+        <section class="tab-panel" data-tab="alerts" hidden>
+          <div class="page-heading"><h1>Alerts</h1><p>Customize the notification shown for subscriptions, raids, memberships, and other supported events.</p></div>
+          <div class="editor-grid">
+            <form class="panel editor" id="alert-settings">
+              <div class="panel-heading"><div><h2>Appearance</h2><p>Choose an alert style.</p></div></div>
+              <div class="theme-gallery" id="alert-theme-gallery" aria-label="Alert themes"></div>
+              <div class="field-grid">
+                <div><label for="opt-alert-layout">Icon position</label><select id="opt-alert-layout"><option value="side">Beside the text</option><option value="stacked">Above the text</option><option value="none">Hide icon</option></select></div>
+                <div><label for="opt-alerts-duration">Display duration (seconds)</label><input type="number" id="opt-alerts-duration" min="1.5" max="30" step="0.001" required value="6" /></div>
+              </div>
+              <div class="toggle-row"><label><input type="checkbox" id="opt-alerts-enabled" checked /> Enable alerts</label><label><input type="checkbox" id="opt-alerts-sound" checked /> Play sound</label></div>
+              <label for="opt-alerts-volume">Sound volume <output id="alert-volume-label" for="opt-alerts-volume">50%</output></label>
+              <input type="range" id="opt-alerts-volume" min="0" max="1" step="0.01" value="0.5" />
+              <div class="save-row"><button type="button" class="btn-save primary" disabled><span class="btn-label">Save settings</span></button><span class="save-note" id="save-note-alerts" role="status"></span></div>
+            </form>
+            <section class="panel preview-panel">
+              <div class="panel-heading">
+                <div><h2>Alert preview</h2><p>Automatic samples are silent.</p></div>
+                <div class="preview-actions">
+                  <button type="button" class="secondary" id="btn-test-alert" disabled>Test alert</button>
+                  <button type="button" class="secondary" id="btn-pause-alert" disabled>Pause samples</button>
+                </div>
+              </div>
+              <div class="preview-frame-wrap"><iframe title="Alert preview" class="preview-frame" id="alert-preview-frame" sandbox="allow-scripts allow-same-origin"></iframe></div>
+            </section>
+          </div>
+          <a class="text-link back-link" href="#obs">Get the OBS URL <svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
+        </section>
+        <section class="tab-panel" data-tab="filters" hidden>
+          <div class="page-heading"><h1>Filters</h1><p>Block words and usernames across incoming chat and alerts.</p></div>
+          <form id="filter-settings">
+            <div class="source-grid">
+              <div class="panel editor"><label class="filter-title" for="opt-ngwords">Blocked words</label><p class="field-hint" id="ngwords-hint">One word or phrase per line. Matches anywhere in a message.</p><textarea id="opt-ngwords" aria-describedby="ngwords-hint" rows="7"></textarea><div class="row"><button type="button" class="btn-import secondary" data-target="ngwords"><span class="btn-label">Import TXT</span></button><button type="button" class="btn-export secondary" data-target="ngwords"><span class="btn-label">Export TXT</span></button></div></div>
+              <div class="panel editor"><label class="filter-title" for="opt-ngusers">Blocked usernames</label><p class="field-hint" id="ngusers-hint">One username per line. Matches the full display name.</p><textarea id="opt-ngusers" aria-describedby="ngusers-hint" rows="7"></textarea><div class="row"><button type="button" class="btn-import secondary" data-target="ngusers"><span class="btn-label">Import TXT</span></button><button type="button" class="btn-export secondary" data-target="ngusers"><span class="btn-label">Export TXT</span></button></div></div>
+            </div>
+            <input type="file" id="file-import" accept=".txt,text/plain" hidden />
+            <div class="save-row"><button type="button" class="btn-save primary" disabled><span class="btn-label">Save settings</span></button><span class="save-note" id="save-note-filters" role="status"></span></div>
+          </form>
+        </section>
+      </main>
     </div>
   </div>
-
-  <div class="layout">
-  <div class="drawer-backdrop" id="drawer-backdrop"></div>
-  <div class="sidebar" id="sidebar">
-    <div class="sidebar-head">
-      <div class="sidebar-brand">
-        <span class="sidebar-logo"><iconify-icon class="icon" icon="mdi:chat-processing"></iconify-icon></span>
-        <span class="sidebar-title">Chatterbox Overlay</span>
-      </div>
-      <button class="drawer-close-btn" id="drawer-close-btn" title="Close menu" aria-label="Close menu"><iconify-icon class="icon" icon="mdi:close"></iconify-icon></button>
-    </div>
-    <div class="sub">Free unified chat for YouTube / Twitch. No API keys or login needed.</div>
-
-    <nav class="tabs">
-      <span class="tabs-label">Menu</span>
-      <button class="tab-btn active" data-tab="sources"><iconify-icon class="icon" icon="mdi:access-point"></iconify-icon><span class="btn-label">Sources</span></button>
-      <button class="tab-btn" data-tab="overlay"><iconify-icon class="icon" icon="mdi:monitor-screenshot"></iconify-icon><span class="btn-label">Chat</span></button>
-      <button class="tab-btn" data-tab="alerts"><iconify-icon class="icon" icon="mdi:bell-ring-outline"></iconify-icon><span class="btn-label">Alerts</span></button>
-      <button class="tab-btn" data-tab="filters"><iconify-icon class="icon" icon="mdi:filter-variant"></iconify-icon><span class="btn-label">Filters</span></button>
-    </nav>
-  </div>
-
-  <div class="main">
-    <div class="tab-panel active" data-tab="sources">
-      <div class="platform-card" data-platform="youtube">
-        <div class="platform-card-head">
-          <span class="platform-icon platform-icon--youtube"><iconify-icon class="icon" icon="mdi:youtube"></iconify-icon></span>
-          <div class="platform-card-title">
-            <h3>YouTube Live</h3>
-            <div class="status-text"><span class="dot"></span> Not connected</div>
-          </div>
-          <span class="count-badge">0 msgs</span>
-        </div>
-        <div class="field-group">
-          <label>Stream or video URL</label>
-          <input type="text" placeholder="https://www.youtube.com/watch?v=..." data-url />
-        </div>
-        <div class="row">
-          <button class="btn-connect"><iconify-icon class="icon" icon="mdi:link-variant"></iconify-icon><span class="btn-label">Connect</span></button>
-          <button class="btn-stop" title="Stop" aria-label="Stop"><iconify-icon class="icon" icon="mdi:stop"></iconify-icon></button>
-        </div>
-      </div>
-
-      <div class="platform-card" data-platform="twitch">
-        <div class="platform-card-head">
-          <span class="platform-icon platform-icon--twitch"><iconify-icon class="icon" icon="mdi:twitch"></iconify-icon></span>
-          <div class="platform-card-title">
-            <h3>Twitch</h3>
-            <div class="status-text"><span class="dot"></span> Not connected</div>
-          </div>
-          <span class="count-badge">0 msgs</span>
-        </div>
-        <div class="field-group">
-          <label>Channel URL</label>
-          <input type="text" placeholder="https://www.twitch.tv/channelname" data-url />
-        </div>
-        <div class="row">
-          <button class="btn-connect"><iconify-icon class="icon" icon="mdi:link-variant"></iconify-icon><span class="btn-label">Connect</span></button>
-          <button class="btn-stop" title="Stop" aria-label="Stop"><iconify-icon class="icon" icon="mdi:stop"></iconify-icon></button>
-        </div>
-      </div>
-    </div>
-
-    <div class="tab-panel" data-tab="overlay">
-      <div class="design-layout">
-        <div class="design-col-controls">
-          <div class="design-section">
-            <div class="design-section-head">
-              <label class="option-group-label">Template</label>
-              <button class="btn-import-template" id="btn-import-template"><iconify-icon class="icon" icon="mdi:file-upload-outline"></iconify-icon><span class="btn-label">Import .zip</span></button>
-              <input type="file" id="template-file-input" accept=".zip" style="display:none;" />
-            </div>
-            <div class="theme-gallery" id="theme-gallery"></div>
-          </div>
-
-          <div class="design-section">
-            <label class="option-group-label">Display mode</label>
-            <div class="option-gallery" id="display-mode-gallery">
-              <button class="option-card active" data-value="stacked" id="opt-mode-stacked">
-                <iconify-icon class="option-card-icon" icon="mdi:view-list"></iconify-icon>
-                <span class="option-card-body">
-                  <span class="option-card-name">Stacked</span>
-                  <span class="option-card-desc">Messages pile up in a list</span>
-                </span>
-              </button>
-              <button class="option-card" data-value="scroll" id="opt-mode-scroll">
-                <iconify-icon class="option-card-icon" icon="mdi:chat-processing-outline"></iconify-icon>
-                <span class="option-card-body">
-                  <span class="option-card-name">Danmaku</span>
-                  <span class="option-card-desc">Bullets fly across the screen</span>
-                </span>
-              </button>
-            </div>
-          </div>
-
-          <div class="design-section">
-            <label class="option-group-label">Name &amp; text layout</label>
-            <p class="design-section-note" id="name-layout-note" hidden>Not used in Danmaku mode — bullets always show the name inline.</p>
-            <div class="option-gallery" id="name-layout-gallery">
-              <button class="option-card active" data-value="inline" id="opt-layout-inline">
-                <iconify-icon class="option-card-icon" icon="mdi:format-horizontal-align-left"></iconify-icon>
-                <span class="option-card-body">
-                  <span class="option-card-name">Inline</span>
-                  <span class="option-card-desc">Name and message on one line</span>
-                </span>
-              </button>
-              <button class="option-card" data-value="top" id="opt-layout-top">
-                <iconify-icon class="option-card-icon" icon="mdi:view-headline"></iconify-icon>
-                <span class="option-card-body">
-                  <span class="option-card-name">Name on top</span>
-                  <span class="option-card-desc">Name on its own line above</span>
-                </span>
-              </button>
-            </div>
-          </div>
-
-          <div class="settings-card">
-            <label>Max messages shown</label>
-            <input type="text" id="opt-max" value="20" />
-
-            <label>Auto-fade after (ms, 0 = never)</label>
-            <input type="text" id="opt-lifetime" value="0" />
-          </div>
-
-          <button class="btn-save"><iconify-icon class="icon" icon="mdi:content-save"></iconify-icon><span class="btn-label">Save settings</span></button>
-          <div class="save-note" id="save-note"></div>
-
-          <div class="links">
-            <div style="margin-bottom:6px;"><strong>OBS chat overlay (Browser Source):</strong></div>
-            <div class="link-row">
-              <a href="#" target="_blank" id="overlay-link"></a>
-              <button class="btn-copy" id="btn-copy-link"><iconify-icon class="icon" icon="mdi:content-copy"></iconify-icon><span class="btn-label">Copy</span></button>
-            </div>
-            <div style="margin-top:8px; color: var(--muted);">Add as a Browser Source in OBS. Settings are saved to the server, so this link also works without any query params — just save above.</div>
-          </div>
-        </div>
-
-        <div class="design-col-preview">
-          <label class="design-preview-label">Live preview</label>
-          <div class="preview-frame-wrap">
-            <iframe class="preview-frame" id="preview-frame" sandbox="allow-scripts allow-same-origin"></iframe>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div class="tab-panel" data-tab="alerts">
-      <div class="design-layout">
-        <div class="design-col-controls">
-          <div class="design-section">
-            <label class="option-group-label">Template</label>
-            <div class="theme-gallery" id="alert-theme-gallery"></div>
-          </div>
-
-          <div class="design-section">
-            <label class="option-group-label">Icon &amp; text layout</label>
-            <div class="option-gallery" id="alert-layout-gallery">
-              <button class="option-card active" data-value="side" id="opt-alert-layout-side">
-                <iconify-icon class="option-card-icon" icon="mdi:format-horizontal-align-left"></iconify-icon>
-                <span class="option-card-body">
-                  <span class="option-card-name">Icon beside text</span>
-                  <span class="option-card-desc">Icon to the left, text to the right</span>
-                </span>
-              </button>
-              <button class="option-card" data-value="stacked" id="opt-alert-layout-stacked">
-                <iconify-icon class="option-card-icon" icon="mdi:view-agenda-outline"></iconify-icon>
-                <span class="option-card-body">
-                  <span class="option-card-name">Icon above text</span>
-                  <span class="option-card-desc">Icon centered above the text</span>
-                </span>
-              </button>
-              <button class="option-card" data-value="none" id="opt-alert-layout-none">
-                <iconify-icon class="option-card-icon" icon="mdi:format-text"></iconify-icon>
-                <span class="option-card-body">
-                  <span class="option-card-name">No icon</span>
-                  <span class="option-card-desc">Text only, no icon shown</span>
-                </span>
-              </button>
-            </div>
-          </div>
-
-          <div class="settings-card">
-            <h3>Alert box</h3>
-            <p class="design-section-note">Pops up a toast for subs, resubs, gift subs, raids, memberships, Super Stickers and gift memberships. Add it as its own Browser Source in OBS.</p>
-
-            <label class="option-toggle-row">
-              <input type="checkbox" id="opt-alerts-enabled" checked />
-              <span>Enabled</span>
-            </label>
-
-            <label>Display duration (ms)</label>
-            <input type="text" id="opt-alerts-duration" value="6000" />
-
-            <label class="option-toggle-row">
-              <input type="checkbox" id="opt-alerts-sound" checked />
-              <span>Play sound</span>
-            </label>
-
-            <label>Sound volume</label>
-            <input type="range" id="opt-alerts-volume" min="0" max="1" step="0.05" value="0.5" />
-          </div>
-
-          <button class="btn-save"><iconify-icon class="icon" icon="mdi:content-save"></iconify-icon><span class="btn-label">Save settings</span></button>
-          <div class="save-note" id="save-note-alerts"></div>
-
-          <div class="links">
-            <div style="margin-bottom:6px;"><strong>OBS alert box (Browser Source):</strong></div>
-            <div class="link-row">
-              <a href="#" target="_blank" id="alert-link"></a>
-              <button class="btn-copy" id="btn-copy-alert-link"><iconify-icon class="icon" icon="mdi:content-copy"></iconify-icon><span class="btn-label">Copy</span></button>
-            </div>
-            <div style="margin-top:8px; color: var(--muted);">Add as a separate Browser Source from the chat overlay so it can be positioned independently.</div>
-          </div>
-        </div>
-
-        <div class="design-col-preview">
-          <label class="design-preview-label">Live preview</label>
-          <div class="preview-frame-wrap">
-            <iframe class="preview-frame" id="alert-preview-frame" sandbox="allow-scripts allow-same-origin"></iframe>
-          </div>
-          <button class="btn-import-template" id="btn-test-alert" style="margin-top:10px; width:100%; justify-content:center;"><iconify-icon class="icon" icon="mdi:bell-ring"></iconify-icon><span class="btn-label">Test alert</span></button>
-        </div>
-      </div>
-    </div>
-
-    <div class="tab-panel" data-tab="filters">
-      <div class="settings-card">
-        <h3>Filters (NG words / users)</h3>
-        <p class="design-section-note">Applies everywhere a message or event could show up — the chat overlay and the alert box both skip anything blocked here.</p>
-        <label>Blocked words (one per line, substring match)</label>
-        <textarea id="opt-ngwords"></textarea>
-        <div class="row" style="margin-top:6px;">
-          <button class="btn-import" data-target="ngwords"><iconify-icon class="icon" icon="mdi:file-upload-outline"></iconify-icon><span class="btn-label">Import .txt</span></button>
-          <button class="btn-export" data-target="ngwords"><iconify-icon class="icon" icon="mdi:file-download-outline"></iconify-icon><span class="btn-label">Export .txt</span></button>
-        </div>
-
-        <label>Blocked usernames (one per line)</label>
-        <textarea id="opt-ngusers"></textarea>
-        <div class="row" style="margin-top:6px;">
-          <button class="btn-import" data-target="ngusers"><iconify-icon class="icon" icon="mdi:file-upload-outline"></iconify-icon><span class="btn-label">Import .txt</span></button>
-          <button class="btn-export" data-target="ngusers"><iconify-icon class="icon" icon="mdi:file-download-outline"></iconify-icon><span class="btn-label">Export .txt</span></button>
-        </div>
-        <input type="file" id="file-import" accept=".txt,text/plain" style="display:none;" />
-
-        <button class="btn-save"><iconify-icon class="icon" icon="mdi:content-save"></iconify-icon><span class="btn-label">Save settings</span></button>
-        <div class="save-note" id="save-note-filters"></div>
-      </div>
-    </div>
-  </div>
-  </div>
-
-  <div class="chat-float" id="chat-float">
-    <div class="chat-header" id="chat-drag-handle">
-      <iconify-icon class="icon drag-icon" icon="mdi:drag"></iconify-icon>
-      <h2>Live chat</h2>
-      <button class="chat-collapse-btn" id="chat-collapse-btn" title="Collapse to bottom" aria-label="Collapse to bottom"><iconify-icon class="icon" icon="mdi:chevron-down"></iconify-icon></button>
-    </div>
-    <div class="live-overlay">
-      <div class="live-overlay-empty" id="live-overlay-empty">
-        <iconify-icon class="icon" icon="mdi:chat-outline"></iconify-icon>
-        <p>No chat connected yet</p>
-        <span>Connect a source from the menu to see messages here</span>
-      </div>
-      <iframe class="live-overlay-frame" id="live-overlay-frame" sandbox="allow-scripts allow-same-origin"></iframe>
-    </div>
-  </div>
-
-  <button class="chat-dock-bar" id="chat-dock-bar" hidden>
-    <iconify-icon class="icon" icon="mdi:chevron-up"></iconify-icon>
-    <span>Live Chat</span>
-  </button>
-
-<script src="/shared/ws-client.js"></script>
-<script src="tabs.js"></script>
-<script src="control-helpers.js"></script>
-<script src="settings/overlay-settings.js"></script>
-<script src="settings/alert-settings.js"></script>
-<script src="filters.js"></script>
-<script src="platform-cards/platform-cards.js"></script>
-<script src="websocket.js"></script>
+  <script src="control-helpers.js"></script>
+  <script src="settings/overlay-settings.js"></script>
+  <script src="settings/alert-settings.js"></script>
+  <script src="filters.js"></script>
+  <script src="platform-cards/platform-cards.js"></script>
+  <script src="/shared/ws-client.js"></script>
+  <script src="/shared/chat-render.js"></script>
+  <script src="websocket.js"></script>
+  <script src="tabs.js"></script>
 </body>
 </html>

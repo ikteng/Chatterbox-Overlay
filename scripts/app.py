@@ -12,6 +12,7 @@ import settings
 import templates
 from adapters.youtube import YouTubeAdapter
 from adapters.twitch import TwitchAdapter
+from url_parse import extract_twitch_channel, extract_youtube_id
 
 PORT = int(os.environ.get("PORT", 4848))
 
@@ -27,15 +28,24 @@ ADAPTER_CLASSES = {
     "twitch": TwitchAdapter,
 }
 
-ws_clients = set()
+WS_MESSAGES = {
+    "chat": {"chat", "event", "settings"},
+    "alerts": {"event", "settings"},
+    "template": {"settings"},
+}
+ws_clients = {}
 adapters = {}
 message_counts = {}
+source_statuses = {}
 
 
 def broadcast(msg_type, payload):
-    data = json.dumps({"type": msg_type, **payload})
-    targets = [ws for ws in ws_clients if not ws.closed]
+    targets = [
+        ws for ws, messages in ws_clients.items()
+        if not ws.closed and (messages is None or msg_type in messages)
+    ]
     if targets:
+        data = json.dumps({"type": msg_type, **payload})
         asyncio.ensure_future(asyncio.gather(*(ws.send_str(data) for ws in targets), return_exceptions=True))
 
 
@@ -48,39 +58,57 @@ async def start_adapter(platform, url):
     message_counts[platform] = 0
 
     def on_message(message):
+        if adapters.get(platform) is not adapter:
+            return
         message_counts[platform] = message_counts.get(platform, 0) + 1
         if settings.is_blocked(message):
             return
         broadcast("chat", {"message": message, "count": message_counts[platform]})
 
     def on_event(event):
-        if settings.is_blocked(event):
+        if adapters.get(platform) is not adapter or settings.is_blocked(event):
             return
         broadcast("event", {"event": event})
 
     def on_status(status, text):
-        broadcast("status", {"platform": platform, "status": status, "text": text})
+        if adapters.get(platform) is adapter:
+            set_source_status(platform, status, text)
 
     adapter = adapter_class(url, on_message, on_status, on_event)
     adapters[platform] = adapter
-    await adapter.start()
+    set_source_status(platform, "connecting", "Connecting…")
+    try:
+        await adapter.start()
+    except Exception:
+        if adapters.get(platform) is adapter:
+            await stop_adapter(platform)
+        raise
+
+
+def set_source_status(platform, status, text):
+    source = {"status": status, "text": text, "active": platform in adapters}
+    source_statuses[platform] = source
+    broadcast("status", {"platform": platform, **source, "count": message_counts.get(platform, 0)})
 
 
 async def stop_adapter(platform):
-    adapter = adapters.get(platform)
+    adapter = adapters.pop(platform, None)
     if adapter:
         adapter.stop()
-        del adapters[platform]
         message_counts.pop(platform, None)
-        broadcast("status", {"platform": platform, "status": "stopped", "text": f"{platform} stopped"})
+        set_source_status(platform, "stopped", "Disconnected")
 
 
 async def handle_connect(request):
     body = await request.json()
     platform = body.get("platform")
     url = body.get("url")
-    if not platform or not url:
-        return web.json_response({"error": "platform and url are required"}, status=400)
+    if not isinstance(platform, str) or platform not in ADAPTER_CLASSES or not isinstance(url, str):
+        return web.json_response({"error": "Choose Twitch or YouTube and enter a stream address."}, status=400)
+    if platform == "twitch" and not extract_twitch_channel(url):
+        return web.json_response({"error": "Enter a Twitch channel name or channel URL."}, status=400)
+    if platform == "youtube" and not extract_youtube_id(url):
+        return web.json_response({"error": "Enter a YouTube live video URL or its 11-character video ID."}, status=400)
     try:
         await start_adapter(platform, url)
         return web.json_response({"ok": True})
@@ -107,7 +135,8 @@ async def handle_post_settings(request):
     body = await request.json()
     loop = asyncio.get_event_loop()
     updated = await loop.run_in_executor(None, settings.update, body or {})
-    broadcast("settings", {"overlay": updated["overlay"], "alerts": updated["alerts"]})
+    latest = settings.get()
+    broadcast("settings", {"overlay": latest["overlay"], "alerts": latest["alerts"]})
     return web.json_response(updated)
 
 
@@ -174,25 +203,50 @@ async def handle_template_index(request):
 async def handle_ws(request):
     ws = web.WebSocketResponse()
     await ws.prepare(request)
-    ws_clients.add(ws)
+    view = request.query.get("view")
+    ws_clients[ws] = WS_MESSAGES.get(view)
     try:
+        if view in WS_MESSAGES:
+            current = settings.get()
+            if view == "template":
+                await ws.send_json({"type": "settings", "overlay": {"templateId": current["overlay"]["templateId"]}})
+            else:
+                key = "alerts" if view == "alerts" else "overlay"
+                await ws.send_json({"type": "settings", key: current[key]})
+        elif view == "control":
+            await ws.send_json({
+                "type": "sources",
+                "sources": {
+                    platform: {
+                        **source_statuses.get(platform, {"status": "stopped", "active": False}),
+                        "count": message_counts.get(platform, 0),
+                    }
+                    for platform in ADAPTER_CLASSES
+                },
+            })
         async for msg in ws:
             if msg.type == WSMsgType.ERROR:
                 break
     finally:
-        ws_clients.discard(ws)
+        ws_clients.pop(ws, None)
     return ws
 
 
 @web.middleware
 async def no_cache_middleware(request, handler):
     response = await handler(request)
-    response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
+    response.headers["Cache-Control"] = "no-cache" if isinstance(response, web.FileResponse) else "no-store"
     return response
+
+
+async def handle_control_redirect(request):
+    raise web.HTTPFound("/control/control.html")
 
 
 def create_app():
     app = web.Application(middlewares=[no_cache_middleware])
+    app.router.add_get("/", handle_control_redirect)
+    app.router.add_get("/control.html", handle_control_redirect)
     app.router.add_post("/api/connect", handle_connect)
     app.router.add_post("/api/disconnect", handle_disconnect)
     app.router.add_get("/api/status", handle_status)
@@ -227,10 +281,9 @@ def main():
     server_thread.start()
 
     url = f"http://localhost:{PORT}/control/control.html"
-    template_id = settings.get()["overlay"]["templateId"]
     print(f"Chatterbox Overlay running at http://localhost:{PORT}")
     print(f"  Control panel: http://localhost:{PORT}/control/control.html")
-    print(f"  OBS overlay:   http://localhost:{PORT}/templates/{template_id}/index.html")
+    print(f"  OBS overlay:   http://localhost:{PORT}/overlay/chat/index.html")
 
     if getattr(sys, "frozen", False):
         import webview

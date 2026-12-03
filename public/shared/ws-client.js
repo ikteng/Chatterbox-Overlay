@@ -1,9 +1,17 @@
-// Shared reconnecting WebSocket helper used by the control panel and both
-// overlay pages. Opens ws://<host>/ws, routes parsed messages to onMessage,
-// and reconnects after a fixed delay on close.
-function connectReconnectingWs(onMessage, retryMs) {
-  const ws = new WebSocket(`ws://${location.host}/ws`);
-  ws.onmessage = (ev) => onMessage(JSON.parse(ev.data));
-  ws.onclose = () => setTimeout(() => connectReconnectingWs(onMessage, retryMs), retryMs || 2000);
-  return ws;
+// Shared client for the control panel and browser sources.
+function connectReconnectingWs(onMessage, retryMs = 2000, { path = '/ws', onOpen, onClose } = {}) {
+  const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+
+  function connect() {
+    const ws = new WebSocket(protocol + '//' + location.host + path);
+    ws.onopen = () => onOpen?.();
+    ws.onmessage = (event) => onMessage(JSON.parse(event.data));
+    ws.onclose = () => {
+      onClose?.();
+      setTimeout(connect, retryMs);
+    };
+    return ws;
+  }
+
+  return connect();
 }

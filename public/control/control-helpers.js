@@ -1,70 +1,177 @@
-// ---- shared helpers used by both overlay-settings.js and alert-settings.js ----
-
-// Saved settings are the source of truth for the plain link; query params are
-// only for per-browser-source overrides, so the base link stays clean. If this
-// page itself was opened as a local file (e.g. double-clicked rather than
-// served), location.origin isn't a usable http(s) origin — fall back to the
-// server's default address so the link OBS needs is always valid.
-function buildOverlayUrl(path) {
-  const origin = /^https?:$/.test(location.protocol) ? location.origin : 'http://localhost:4848';
-  return origin + path;
+async function requestJson(path, options) {
+  const response = await fetch(path, options);
+  const data = await response.json().catch(() => null);
+  if (!response.ok || !data) {
+    throw new Error(data?.error || 'Could not complete the request. Check that Chatterbox is running.');
+  }
+  return data;
 }
 
-function wireCopyLinkButton(btn, getUrl) {
-  btn.addEventListener('click', async () => {
-    const url = getUrl();
+function postJson(path, body) {
+  return requestJson(path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+}
+
+function setNote(note, message, isError = false) {
+  note.textContent = message;
+  note.dataset.error = String(isError);
+}
+
+let initialSettings;
+
+function watchPanel(element, onVisibility) {
+  const panel = element.closest('.tab-panel');
+  const update = () => onVisibility(!panel.hidden);
+  panel.addEventListener('panel-visibility', update);
+  update();
+}
+
+function wireSettingsForm(form, note, read, apply) {
+  const button = form.querySelector('.btn-save');
+  button.type = 'submit';
+  let loaded = false;
+  let loading = false;
+  let saving = false;
+  let revision = 0;
+
+  function changed() {
+    if (!loaded) return;
+    revision++;
+    setNote(note, 'Unsaved changes');
+  }
+
+  watchPanel(form, async (visible) => {
+    if (!visible || loaded || loading) return;
+    loading = true;
+    try {
+      initialSettings ??= requestJson('/api/settings').catch((error) => {
+        initialSettings = undefined;
+        throw error;
+      });
+      await apply(await initialSettings);
+      loaded = true;
+      button.disabled = false;
+    } catch (error) {
+      setNote(note, error.message, true);
+    } finally {
+      loading = false;
+    }
+  });
+
+  form.addEventListener('input', changed);
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (!loaded || saving) return;
+    const savingRevision = revision;
+    saving = true;
+    button.disabled = true;
+    setNote(note, 'Saving…');
+    try {
+      const saved = await postJson('/api/settings', read());
+      form.dispatchEvent(new CustomEvent('settings-saved', { detail: saved }));
+      setNote(note, revision === savingRevision ? 'Saved.' : 'Unsaved changes');
+    } catch (error) {
+      setNote(note, error.message, true);
+    } finally {
+      saving = false;
+      button.disabled = false;
+    }
+  });
+  return changed;
+}
+
+function wireOverlayLink(buttonId, linkId, path) {
+  const button = document.getElementById(buttonId);
+  const link = document.getElementById(linkId);
+  const label = button.querySelector('.btn-label');
+  const url = new URL(path, location.origin).href;
+  link.href = url;
+  link.textContent = url;
+  link.title = url;
+  let reset;
+  button.addEventListener('click', async () => {
+    clearTimeout(reset);
     try {
       await navigator.clipboard.writeText(url);
+      label.textContent = 'Copied!';
     } catch {
       const range = document.createRange();
-      range.selectNode(btn);
-      window.getSelection().removeAllRanges();
-      window.getSelection().addRange(range);
+      range.selectNodeContents(link);
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+      label.textContent = 'Press Ctrl+C';
     }
-    const label = btn.querySelector('.btn-label');
-    const icon = btn.querySelector('.icon');
-    label.textContent = 'Copied!';
-    icon.setAttribute('icon', 'mdi:check');
-    btn.classList.add('copied');
-    setTimeout(() => {
-      label.textContent = 'Copy';
-      icon.setAttribute('icon', 'mdi:content-copy');
-      btn.classList.remove('copied');
-    }, 1500);
+    reset = setTimeout(() => { label.textContent = 'Copy URL'; }, 2400);
   });
 }
 
-// Renders a grid of theme/skin picker cards into `container`. `items` need
-// `id`, `name`, and `icon`; `isActive(item)` marks the selected card;
-// `onSelect(item)` runs on click; `extraButtons(item, card)` optionally
-// appends extra per-card buttons (e.g. reveal/delete) only some galleries need.
-function renderThemeGallery(container, items, isActive, onSelect, extraButtons) {
-  container.innerHTML = '';
-  items.forEach((item) => {
-    const card = document.createElement('div');
-    card.className = 'theme-card';
+const builtInStyles = [
+  { id: 'pill', name: 'Soft Pop', description: 'Rounded pastel cards' },
+  { id: 'minimal', name: 'Broadcast', description: 'Compact, text-first' },
+  { id: 'card', name: 'Studio', description: 'Dark cards with color accents' },
+  { id: 'neon', name: 'Arcade', description: 'High-contrast retro styling' },
+];
 
-    const btn = document.createElement('button');
-    btn.className = 'theme-card-btn' + (isActive(item) ? ' active' : '');
-    btn.dataset.templateId = item.id;
-    btn.innerHTML = `
-      <iconify-icon class="theme-card-icon" icon="${item.icon || 'mdi:monitor-screenshot'}"></iconify-icon>
-      <span class="theme-card-name">${item.name}</span>
-    `;
-    btn.addEventListener('click', () => onSelect(item));
-    card.appendChild(btn);
+function createPreviewPlayback(button, play, interval) {
+  let timer;
+  let paused = false;
+  let available = false;
 
-    if (extraButtons) extraButtons(item, card);
+  function sync() {
+    if (!available || paused || document.hidden) {
+      if (timer !== undefined) clearInterval(timer);
+      timer = undefined;
+    } else if (timer === undefined) {
+      play();
+      timer = setInterval(play, interval);
+    }
+  }
 
-    container.appendChild(card);
+  button.addEventListener('click', () => {
+    paused = !paused;
+    button.textContent = paused ? 'Resume samples' : 'Pause samples';
+    sync();
   });
-}
-
-function startPreviewLoop(pushFn, intervalMs) {
-  let timer = null;
-  return function restart() {
-    if (timer) clearInterval(timer);
-    pushFn();
-    timer = setInterval(pushFn, intervalMs);
+  document.addEventListener('visibilitychange', sync);
+  return (ready) => {
+    available = ready;
+    button.disabled = !ready;
+    sync();
   };
 }
+
+function renderThemeGallery(container, items, selected, select, buildTools) {
+  container.replaceChildren();
+  for (const item of items) {
+    const card = document.createElement('div');
+    card.className = 'theme-card';
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'theme-card-btn';
+    const title = document.createElement('strong');
+    title.textContent = item.name;
+    button.append(title);
+    if (item.description) {
+      button.dataset.style = item.id;
+      const swatch = document.createElement('span');
+      swatch.className = 'theme-swatch';
+      swatch.setAttribute('aria-hidden', 'true');
+      const description = document.createElement('small');
+      description.textContent = item.description;
+      button.prepend(swatch);
+      button.append(description);
+    }
+    button.setAttribute('aria-pressed', String(item.id === selected));
+    button.addEventListener('click', () => select(item));
+    card.append(button);
+    if (buildTools) card.append(buildTools(item));
+    container.append(card);
+  }
+}
+
+wireOverlayLink('btn-copy-link', 'overlay-link', '/overlay/chat/index.html');
+wireOverlayLink('btn-copy-alert-link', 'alert-link', '/overlay/alerts/index.html');

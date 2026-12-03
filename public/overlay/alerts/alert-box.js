@@ -1,7 +1,7 @@
 // Standalone alert-box overlay — a second OBS Browser Source alongside the
 // chat overlay. Listens to the same event stream (Twitch subs/resubs/gift
 // subs/raids, YouTube memberships/Super Stickers/gift memberships) that
-// base-template.js already renders inline, and pops each one as a toast.
+// the chat overlay already renders inline, and pops each one as a toast.
 const params = new URLSearchParams(location.search);
 const isPreview = params.get('preview') === '1';
 const isMuted = params.get('mute') === '1';
@@ -25,7 +25,17 @@ function applyTheme() {
 }
 
 const queue = [];
-let showing = false;
+const maxQueuedAlerts = 20;
+let finishCurrentAlert;
+
+const iconPaths = {
+  'mdi:star': 'M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z',
+  'mdi:gift': 'M3 12h18V8H3zm2 0v9h14v-9M12 8v13m0-13H8a2.5 2.5 0 1 1 2.4-3.2zm0 0h4a2.5 2.5 0 1 0-2.4-3.2z',
+  'mdi:rocket-launch': 'M10 16l-3-3c3-7 8-10 14-10 0 6-3 11-10 14zm-3-3H3l2-4 5-1m1 9v4l4-2 1-5m-10 2c-2 1-3 3-3 5 2 0 4-1 5-3m7-8h.01',
+  'mdi:diamond-stone': 'M3 9l4-5h10l4 5-9 11zM3 9h18M9 9l3 11 3-11',
+  'mdi:cash': 'M3 6h18v12H3zm12 6a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
+  'mdi:bell': 'M18 8a6 6 0 0 0-12 0c0 7-3 8-3 8h18s-3-1-3-8m-8 12a2 2 0 0 0 4 0',
+};
 
 const PRESETS = {
   sub: { title: 'New Subscriber', glow: 'rgba(145, 70, 255, 0.55)', accent: '#c9a6ff', icon: 'mdi:star' },
@@ -75,7 +85,7 @@ function escapeHtml(s) {
 
 let audioCtx = null;
 function playSound() {
-  if (!cfg.sound || isMuted) return;
+  if (!cfg.sound || isMuted || cfg.volume === 0) return;
   try {
     audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
     const ctx = audioCtx;
@@ -110,9 +120,8 @@ function renderCard(evt) {
     img.className = 'alert-sticker';
     icon.appendChild(img);
   } else {
-    const iconEl = document.createElement('iconify-icon');
-    iconEl.setAttribute('icon', preset.icon);
-    icon.appendChild(iconEl);
+    const path = iconPaths[preset.icon] || iconPaths['mdi:bell'];
+    icon.innerHTML = `<svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>`;
   }
   card.appendChild(icon);
 
@@ -146,33 +155,36 @@ function renderCard(evt) {
 }
 
 function showNext() {
-  if (showing || !queue.length) return;
-  const evt = queue.shift();
-  showing = true;
-
+  if (finishCurrentAlert || !queue.length) return;
+  const { evt, silent } = queue.shift();
   const card = renderCard(evt);
   stage.appendChild(card);
-  playSound();
+  if (!silent) playSound();
 
   requestAnimationFrame(() => card.classList.add('show'));
 
   const duration = Math.max(1500, cfg.duration || 6000);
-  setTimeout(() => {
+  let timer;
+  finishCurrentAlert = () => {
+    clearTimeout(timer);
+    card.remove();
+    finishCurrentAlert = undefined;
+    showNext();
+  };
+  timer = setTimeout(() => {
     card.classList.remove('show');
     card.classList.add('hide');
-    setTimeout(() => {
-      card.remove();
-      showing = false;
-      showNext();
-    }, 320);
+    timer = setTimeout(finishCurrentAlert, 320);
   }, duration);
 }
 
-function enqueue(evt) {
-  if (!cfg.enabled) return;
-  if (Array.isArray(cfg.types) && !cfg.types.includes(evt.eventType)) return;
-  queue.push(evt);
+function enqueue(evt, silent = false) {
+  if (!cfg.enabled) return false;
+  if (Array.isArray(cfg.types) && !cfg.types.includes(evt.eventType)) return false;
+  if (queue.length === maxQueuedAlerts) queue.shift();
+  queue.push({ evt, silent });
   showNext();
+  return true;
 }
 
 window.applyPreviewConfig = (alerts) => {
@@ -181,23 +193,14 @@ window.applyPreviewConfig = (alerts) => {
 };
 
 if (isPreview) {
-  window.previewAlertEvent = (evt) => enqueue(evt);
+  window.previewAlertEvent = (evt, { silent = false } = {}) => {
+    if (silent && finishCurrentAlert) return false;
+    if (!silent) finishCurrentAlert?.();
+    return enqueue(evt, silent);
+  };
 } else {
-  (async () => {
-    try {
-      const res = await fetch('/api/settings');
-      const data = await res.json();
-      cfg = { ...cfg, ...(data.alerts || {}) };
-      applyTheme();
-    } catch {
-      // keep defaults
-    }
-    connectReconnectingWs((data) => {
-      if (data.type === 'event') enqueue(data.event);
-      else if (data.type === 'settings') {
-        cfg = { ...cfg, ...(data.alerts || {}) };
-        applyTheme();
-      }
-    });
-  })();
+  connectReconnectingWs((data) => {
+    if (data.type === 'event') enqueue(data.event);
+    else if (data.type === 'settings') window.applyPreviewConfig(data.alerts);
+  }, 2000, { path: '/ws?view=alerts' });
 }

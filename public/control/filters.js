@@ -1,43 +1,53 @@
-// ---- NG word/user import & export ----
-const fileImportInput = document.getElementById('file-import');
-const filterTextareas = { ngwords: document.getElementById('opt-ngwords'), ngusers: document.getElementById('opt-ngusers') };
-let importTarget = '';
+const filterForm = document.getElementById('filter-settings');
+const filterNote = document.getElementById('save-note-filters');
+const filterFileInput = document.getElementById('file-import');
+const filterFields = {
+  ngwords: document.getElementById('opt-ngwords'),
+  ngusers: document.getElementById('opt-ngusers'),
+};
+let filterImportTarget;
 
-document.querySelectorAll('.btn-import').forEach(btn => {
-  btn.addEventListener('click', () => {
-    importTarget = btn.dataset.target;
-    fileImportInput.click();
+function filterLines(text) {
+  return text.split('\n').map((line) => line.trim()).filter(Boolean);
+}
+
+for (const button of filterForm.querySelectorAll('.btn-import')) {
+  button.addEventListener('click', () => {
+    filterImportTarget = button.dataset.target;
+    filterFileInput.click();
   });
+}
+
+filterFileInput.addEventListener('change', async () => {
+  const file = filterFileInput.files[0];
+  const field = filterFields[filterImportTarget];
+  filterFileInput.value = '';
+  if (!file || !field) return;
+  try {
+    const imported = filterLines(await file.text());
+    field.value = Array.from(new Set([...filterLines(field.value), ...imported])).join('\n');
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+  } catch (error) {
+    setNote(filterNote, 'Could not read the filter list. ' + error.message, true);
+  }
 });
 
-fileImportInput.addEventListener('change', () => {
-  const file = fileImportInput.files[0];
-  const textarea = filterTextareas[importTarget];
-  if (!file || !textarea) return;
-  const reader = new FileReader();
-  reader.onload = () => {
-    const existing = textarea.value.split('\n').map(s => s.trim()).filter(Boolean);
-    const imported = String(reader.result).split('\n').map(s => s.trim()).filter(Boolean);
-    const merged = Array.from(new Set([...existing, ...imported]));
-    textarea.value = merged.join('\n');
-  };
-  reader.readAsText(file);
-  fileImportInput.value = '';
-});
-
-document.querySelectorAll('.btn-export').forEach(btn => {
-  btn.addEventListener('click', () => {
-    const target = btn.dataset.target;
-    const textarea = filterTextareas[target];
-    if (!textarea) return;
-    const blob = new Blob([textarea.value], { type: 'text/plain' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${target}.txt`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
+for (const button of filterForm.querySelectorAll('.btn-export')) {
+  button.addEventListener('click', () => {
+    const file = new Blob([filterFields[button.dataset.target].value], { type: 'text/plain' });
+    const url = URL.createObjectURL(file);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = button.dataset.target + '.txt';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   });
+}
+
+wireSettingsForm(filterForm, filterNote, () => ({
+  ngWords: filterLines(filterFields.ngwords.value),
+  ngUsers: filterLines(filterFields.ngusers.value),
+}), (settings) => {
+  filterFields.ngwords.value = (settings.ngWords || []).join('\n');
+  filterFields.ngusers.value = (settings.ngUsers || []).join('\n');
 });
