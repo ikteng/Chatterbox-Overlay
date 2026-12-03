@@ -36,8 +36,35 @@ function addChatSample() {
   chatPreview.contentWindow?.previewMessage?.({ ...sample, id: 'sample-chat-' + chatSampleIndex });
 }
 
+function fitChatPreviewToTemplate() {
+  const previewDocument = chatPreview.contentDocument;
+  if (!previewDocument?.body || chatForm.closest('.tab-panel').hidden) return;
+
+  const { documentElement, body, defaultView } = previewDocument;
+  const list = body.querySelector('#cs-list, .cs-list');
+  const candidates = [documentElement, body, list].filter((element) => {
+    const height = element?.computedStyleMap?.().get('height');
+    return height?.unit === 'px' && height.value > 0;
+  });
+  if (!candidates.length) return;
+
+  // A viewport-relative height can also resolve to pixels. Check how the
+  // template responds to a viewport change before choosing a fixed height.
+  const heights = candidates.map((element) => element.getBoundingClientRect().height);
+  chatPreview.style.height = `${chatPreview.clientHeight + 2}px`;
+  const fixed = candidates.find((element, index) => element.getBoundingClientRect().height === heights[index]);
+  chatPreview.style.removeProperty('height');
+  if (!fixed) return;
+
+  const style = fixed.computedStyleMap();
+  const anchoredToBottom = style.get('top').toString() === 'auto' && style.get('bottom').toString() !== 'auto';
+  const inset = anchoredToBottom ? parseFloat(defaultView.getComputedStyle(fixed).bottom) : fixed.offsetTop;
+  chatPreview.style.height = `${fixed.offsetHeight + Math.max(0, inset)}px`;
+}
+
 function showChatTemplate() {
   if (chatForm.closest('.tab-panel').hidden) return;
+  chatPreview.style.removeProperty('height');
   setChatPlaybackAvailable(false);
   sampleChatButton.disabled = true;
   chatPreview.src = '/templates/' + encodeURIComponent(chatTemplates.selectedId) + '/index.html?preview=1';
@@ -45,6 +72,7 @@ function showChatTemplate() {
 
 chatForm.addEventListener('input', updateChatPreview);
 chatPreview.addEventListener('load', () => {
+  fitChatPreviewToTemplate();
   updateChatPreview();
   sampleChatButton.disabled = typeof chatPreview.contentWindow?.previewMessage !== 'function';
   setChatPlaybackAvailable(!sampleChatButton.disabled && !chatForm.closest('.tab-panel').hidden);
@@ -76,5 +104,6 @@ watchPanel(chatForm, (visible) => {
     setChatPlaybackAvailable(false);
     sampleChatButton.disabled = true;
     chatPreview.removeAttribute('src');
+    chatPreview.style.removeProperty('height');
   }
 });
