@@ -34,8 +34,8 @@ WS_MESSAGES = {
     "chat": {"chat", "event", "settings", "meta"},
     "alerts": {"event", "alert", "settings"},
     "template": {"settings"},
-    # For any other overlay page that only needs viewer count and title.
-    "meta": {"meta"},
+    # The stream info overlay, or any other page that only needs viewer count and title.
+    "meta": {"meta", "settings"},
 }
 ws_clients = {}
 adapters = {}
@@ -265,7 +265,7 @@ async def handle_post_settings(request):
     except ValueError as err:
         return web.json_response({"error": str(err)}, status=400)
     latest = settings.get()
-    broadcast("settings", {"overlay": latest["overlay"], "alerts": latest["alerts"]})
+    broadcast("settings", {"overlay": latest["overlay"], "alerts": latest["alerts"], "stats": latest["stats"]})
     wake_meta_polls()  # a viewer milestone may have just been switched on
     return web.json_response(updated)
 
@@ -303,7 +303,7 @@ async def handle_delete_template(request):
         return web.json_response({"error": "Could not delete the template. Close any apps using its files and try again."}, status=409)
     current = settings.get()
     if switched:
-        broadcast("settings", {"overlay": current["overlay"], "alerts": current["alerts"]})
+        broadcast("settings", {"overlay": current["overlay"], "alerts": current["alerts"], "stats": current["stats"]})
     section = "alerts" if alerts else "overlay"
     return web.json_response({"ok": True, "templateId": current[section]["templateId"], "switched": switched})
 
@@ -355,7 +355,7 @@ async def handle_ws(request):
             if view == "template":
                 await ws.send_json({"type": "settings", "overlay": {"templateId": current["overlay"]["templateId"]}})
             elif view == "meta":
-                pass
+                await ws.send_json({"type": "settings", "stats": current["stats"]})
             else:
                 key = "alerts" if view == "alerts" else "overlay"
                 await ws.send_json({"type": "settings", key: current[key]})

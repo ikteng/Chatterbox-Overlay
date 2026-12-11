@@ -1,13 +1,23 @@
 // Stream info overlay: live viewer count per platform, from /ws?view=meta.
-// Shows nothing while no connected platform is live.
+// Shows nothing while no connected platform is live. Options come from the
+// control panel's Stream info page; ?platform=, ?total= and ?title= in the
+// URL override them, so one OBS source can differ from another.
 (function () {
   'use strict';
 
   var params = new URLSearchParams(location.search);
-  var onlyPlatform = params.get('platform');
-  var showTotal = params.get('total') === '1';
-  var showTitle = params.get('title') === '1';
+  var isPreview = params.get('preview') === '1';
+  var options = { platform: 'all', total: false, title: false };
   var root = document.getElementById('stats');
+  var SAMPLE = {
+    youtube: { live: true, viewers: 1234, title: 'Sample YouTube stream' },
+    twitch: { live: true, viewers: 567, title: 'Sample Twitch stream' },
+  };
+
+  function option(name) {
+    if (!params.has(name)) return options[name];
+    return name === 'platform' ? params.get(name) : params.get(name) === '1';
+  }
   var numbers = new Intl.NumberFormat();
   var streams = {}; // platform -> { live, viewers, title }
 
@@ -33,7 +43,7 @@
     return svg;
   }
 
-  function row(name, viewers, title) {
+  function row(name, viewers, title, showTitle) {
     var el = document.createElement('div');
     el.className = 'stat';
     el.dataset.platform = name;
@@ -56,17 +66,30 @@
     return el;
   }
 
-  function render() {
-    var live = Object.keys(streams).filter(function (p) {
-      var m = streams[p];
-      return m && m.live && typeof m.viewers === 'number' && (!onlyPlatform || p === onlyPlatform);
+  function liveIn(source) {
+    var onlyPlatform = option('platform');
+    return Object.keys(source).filter(function (p) {
+      var m = source[p];
+      return m && m.live && typeof m.viewers === 'number' && (onlyPlatform === 'all' || !onlyPlatform || p === onlyPlatform);
     }).sort();
+  }
+
+  function render() {
+    var showTotal = option('total');
+    var showTitle = option('title');
+    var source = streams;
+    var live = liveIn(source);
+    // The control panel preview shows sample numbers until something is live.
+    if (!live.length && isPreview) {
+      source = SAMPLE;
+      live = liveIn(source);
+    }
     var rows = [];
     if (showTotal && live.length) {
-      var sum = live.reduce(function (n, p) { return n + streams[p].viewers; }, 0);
-      rows.push(row('total', sum, live.length === 1 ? streams[live[0]].title : null));
+      var sum = live.reduce(function (n, p) { return n + source[p].viewers; }, 0);
+      rows.push(row('total', sum, live.length === 1 ? source[live[0]].title : null, showTitle));
     } else {
-      live.forEach(function (p) { rows.push(row(p, streams[p].viewers, streams[p].title)); });
+      live.forEach(function (p) { rows.push(row(p, source[p].viewers, source[p].title, showTitle)); });
     }
     root.replaceChildren.apply(root, rows);
   }
@@ -77,16 +100,16 @@
     render();
   }
 
-  if (params.get('preview') === '1') {
-    apply('youtube', { live: true, viewers: 1234, title: 'Sample YouTube stream' });
-    apply('twitch', { live: true, viewers: 567, title: 'Sample Twitch stream' });
-  } else {
-    connectReconnectingWs(function (data) {
-      if (data.type === 'meta') apply(data.platform, data.meta);
-    }, 2000, {
-      path: '/ws?view=meta',
-      // Start clean after a reconnect; the server resends what it has.
-      onOpen: function () { streams = {}; render(); },
-    });
-  }
+  render();
+  connectReconnectingWs(function (data) {
+    if (data.type === 'meta') apply(data.platform, data.meta);
+    else if (data.type === 'settings' && data.stats) {
+      options = data.stats;
+      render();
+    }
+  }, 2000, {
+    path: '/ws?view=meta',
+    // Start clean after a reconnect; the server resends what it has.
+    onOpen: function () { streams = {}; render(); },
+  });
 })();

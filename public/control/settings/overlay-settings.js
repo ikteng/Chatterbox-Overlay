@@ -1,11 +1,15 @@
 const chatForm = document.getElementById('chat-settings');
-const chatNote = document.getElementById('save-note');
+const chatNote = document.getElementById('apply-status');
 const chatPreview = document.getElementById('preview-frame');
 const chatLimit = document.getElementById('opt-max');
 const chatLifetime = document.getElementById('opt-lifetime');
 const sampleChatButton = document.getElementById('btn-sample-chat');
+const chatPreviewHint = document.getElementById('chat-preview-hint');
+// Live chat replaces the samples; they come back after this long without any.
+const LIVE_QUIET_MS = 20000;
+let lastLiveChat = 0;
 const setChatPlaybackAvailable = createPreviewPlayback(
-  document.getElementById('btn-pause-chat'), addChatSample, 2000
+  document.getElementById('btn-pause-chat'), playAutoSample, 2000
 );
 let chatSampleIndex = 0;
 let chatEditorReady = false;
@@ -35,6 +39,22 @@ function addChatSample() {
   const sample = chatSamples[chatSampleIndex++ % chatSamples.length];
   chatPreview.contentWindow?.previewMessage?.({ ...sample, id: 'sample-chat-' + chatSampleIndex });
 }
+
+function playAutoSample() {
+  if (Date.now() - lastLiveChat < LIVE_QUIET_MS) return;
+  chatPreviewHint.textContent = 'Sample messages play automatically.';
+  addChatSample();
+}
+
+// Show real chat in the preview, so a template can be judged on live messages.
+window.addEventListener('chatterbox-live', ({ detail }) => {
+  const preview = chatPreview.contentWindow;
+  if (!preview?.previewMessage) return;
+  lastLiveChat = Date.now();
+  chatPreviewHint.textContent = 'Showing your live chat.';
+  if (detail.type === 'chat') preview.previewMessage(detail.message);
+  else preview.previewEvent?.(detail.event);
+});
 
 function fitChatPreviewToTemplate() {
   const previewDocument = chatPreview.contentDocument;

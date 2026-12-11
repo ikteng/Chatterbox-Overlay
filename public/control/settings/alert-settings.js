@@ -1,5 +1,5 @@
 const alertForm = document.getElementById('alert-settings');
-const alertNote = document.getElementById('save-note-alerts');
+const alertNote = document.getElementById('apply-status');
 const alertPreview = document.getElementById('alert-preview-frame');
 const testAlert = document.getElementById('btn-test-alert');
 const alertsEnabled = document.getElementById('opt-alerts-enabled');

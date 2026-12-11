@@ -108,6 +108,10 @@ function setServerStatus(status, text) {
 }
 
 connectReconnectingWs((data) => {
+  // Other parts of the panel (the chat preview) follow live activity too.
+  if (data.type === 'chat' || data.type === 'event') {
+    window.dispatchEvent(new CustomEvent('chatterbox-live', { detail: data }));
+  }
   if (data.type === 'chat') {
     pendingCounts.set(data.message.platform, data.count);
     queueFeedEntry(data.message, false);

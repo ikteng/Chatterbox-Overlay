@@ -18,7 +18,6 @@ for (const card of document.querySelectorAll('.platform-card')) {
     detail: card.querySelector('.status-text'),
     error: card.querySelector('.source-error'),
     badge: card.querySelector('.count-badge'),
-    summary: document.querySelector('[data-source-summary="' + platform + '"]'),
     status: 'stopped',
     active: false,
     pendingAction: '',
@@ -85,12 +84,8 @@ function updateSource(platform, { status, text, active, count }) {
   source.active = active ?? status !== 'stopped';
   source.card.dataset.status = status;
   source.detail.textContent = text || statusLabels[status] || status;
-  source.summary.dataset.status = status;
-  source.summary.querySelector('.source-state span:last-child').textContent = statusLabels[status] || status;
   if (count !== undefined) updateCount(platform, count);
   renderSourceButtons(source);
-  const connected = Array.from(platformCards.values()).filter(item => item.status === 'connected').length;
-  document.getElementById('source-summary').textContent = connected + ' of ' + platformCards.size + ' connected';
 }
 
 function updateCount(platform, count) {

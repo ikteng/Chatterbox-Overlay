@@ -28,7 +28,14 @@ DEFAULT_SETTINGS = {
         "chatMilestone": 0,
         "viewerMilestone": 0,
     },
+    # Stream info overlay; its URL options (?platform=, ?total=, ?title=) override these.
+    "stats": {
+        "platform": "all",
+        "total": False,
+        "title": False,
+    },
 }
+STATS_PLATFORMS = {"all", "youtube", "twitch"}
 
 ALERT_EVENT_TYPES = {
     "sub", "resub", "subgift", "submysterygift", "giftpaidupgrade", "anongiftpaidupgrade",
@@ -95,15 +102,28 @@ def sanitize_alerts(a):
     return sanitized
 
 
-def _merge_settings(source, base_ngwords, base_ngusers, base_overlay, base_alerts):
+def sanitize_stats(s):
+    s = s or {}
+    base = DEFAULT_SETTINGS["stats"]
+    platform = s.get("platform")
+    return {
+        "platform": platform if platform in STATS_PLATFORMS else base["platform"],
+        "total": bool(s.get("total", base["total"])),
+        "title": bool(s.get("title", base["title"])),
+    }
+
+
+def _merge_settings(source, base_ngwords, base_ngusers, base_overlay, base_alerts, base_stats):
     source = source or {}
     overlay = {**base_overlay, **(source.get("overlay") or {})}
     alerts = {**base_alerts, **(source.get("alerts") or {})}
+    stats = {**base_stats, **(source.get("stats") or {})}
     return {
         "ngWords": source.get("ngWords") if isinstance(source.get("ngWords"), list) else base_ngwords,
         "ngUsers": source.get("ngUsers") if isinstance(source.get("ngUsers"), list) else base_ngusers,
         "overlay": sanitize_overlay(overlay),
         "alerts": sanitize_alerts(alerts),
+        "stats": sanitize_stats(stats),
     }
 
 
@@ -111,7 +131,7 @@ def load():
     try:
         with open(SETTINGS_PATH, "r", encoding="utf-8") as f:
             parsed = json.load(f)
-        return _merge_settings(parsed, [], [], DEFAULT_SETTINGS["overlay"], DEFAULT_SETTINGS["alerts"])
+        return _merge_settings(parsed, [], [], DEFAULT_SETTINGS["overlay"], DEFAULT_SETTINGS["alerts"], DEFAULT_SETTINGS["stats"])
     except Exception:
         defaults = copy.deepcopy(DEFAULT_SETTINGS)
         save(defaults)
@@ -141,7 +161,7 @@ def get():
 def update(partial, template_exists=None):
     global current
     with _update_lock:
-        updated = _merge_settings(partial, current["ngWords"], current["ngUsers"], current["overlay"], current["alerts"])
+        updated = _merge_settings(partial, current["ngWords"], current["ngUsers"], current["overlay"], current["alerts"], current["stats"])
         if template_exists:
             for section in ("overlay", "alerts"):
                 if ("templateId" in (partial.get(section) or {})

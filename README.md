@@ -39,13 +39,13 @@ The packaged app (`dist/ChatterboxOverlay.exe`) opens its own native window via 
 
 ## Control panel
 
-- **Overview** shows incoming chat and stream events, connection status, and the OBS URLs. Filter the feed by platform or clear the view locally.
-- **Connections** accepts a Twitch channel name or URL and a YouTube channel (`@handle` or channel URL) or live video URL or ID. A channel stays connected between streams. The panel remembers the last submitted source in the current browser.
-- **Chat overlay** includes the default and imported templates, an automatic sample feed, and message limits and timing.
+- **Overview** is everything you need on stream day: connect Twitch (channel name or URL) and YouTube (`@handle`, channel URL, or live video URL or ID), watch incoming chat and events, and copy all three OBS URLs. A YouTube channel stays connected between streams. The panel remembers the last submitted source in the current browser.
+- **Chat overlay** includes the default and imported templates, a preview that shows your live chat when it is coming in (sample messages otherwise), and message limits and timing.
 - **Alerts** includes automatic silent samples, a manual sound test, duration and sound controls, a choice of which alert types to show, and chat and viewer milestones.
+- **Stream info** chooses which platforms the viewer count covers, whether to combine them into one number, and whether to show stream titles, with a live preview.
 - **Filters** supports blocked words and usernames plus TXT import and export.
 
-Use **Save settings** on each editor to apply its changes. Saved settings persist across app restarts.
+Changes apply to OBS as soon as you make them: checkboxes and template picks at once, typed values after a short pause. "Applied to OBS" appears in the top bar, and the template OBS is showing is marked **Live in OBS**. Chat overlay, Alerts and Stream info each have their OBS URL at the top of the page. Settings persist across app restarts.
 
 ## Custom templates
 
@@ -65,17 +65,17 @@ Use **Delete** below an imported template to remove it. If it is active in OBS, 
 
 In **Alerts**, drop a standalone CSS file or a ZIP with `style.css` and any supporting assets. The CSS styles Chatterbox's alert box, including `.alert-card`, `.alert-icon`, `.alert-title`, `.alert-main`, and `.alert-sub`. Each `.alert-card` has `data-type` (for example `superchat`, `raid` or `viewerMilestone`) and `data-platform`, so a template can style alert types differently. A ZIP can include an optional `manifest.json` with a display name.
 
-Select the imported template to try it in the preview, then click **Save settings** to apply it to the existing OBS alert URL. Deleting an active alert template switches to **Default alerts**.
+Selecting an imported template applies it to the existing OBS alert URL straight away. Deleting an active alert template switches to **Default alerts**.
 
 ## Using in OBS
 
-1. Open **Chat overlay**, select a template, and click **Save settings**.
-2. In **Overview**, go to **Add to OBS** and copy the **Chat overlay** URL.
+1. Open **Chat overlay** and select a template.
+2. Copy the **OBS browser source** URL at the top of the page (or from **Add to OBS** on **Overview**).
 3. In OBS, add a **Browser Source** and paste the URL. Repeat with the **Alert box** URL if you want stream alerts, and the **Stream info** URL for a live viewer count.
 
-The stream info overlay shows nothing while no connected platform is live. Add `?total=1` for one combined count, `?title=1` to show stream titles, `?platform=youtube` or `?platform=twitch` for one platform, or `?preview=1` to see sample numbers while styling it.
+The stream info overlay shows nothing while no connected platform is live. Its options are set on the **Stream info** page; to make one OBS source differ, add `?total=1`/`?total=0`, `?title=1`/`?title=0`, or `?platform=youtube`/`?platform=twitch` to its URL. `?preview=1` shows sample numbers while nothing is live.
 
-The chat URL follows the selected template when you save it. URLs for previously bundled styles open the default chat.
+The chat URL follows the selected template as soon as you pick it. URLs for previously bundled styles open the default chat.
 
 The default overlays use system fonts. Add `?fonts=1` to the chat URL to load the web font declared by an imported CSS template. Imported HTML and CSS can also load their own resources.
 

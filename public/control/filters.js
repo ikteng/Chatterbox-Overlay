@@ -1,5 +1,5 @@
 const filterForm = document.getElementById('filter-settings');
-const filterNote = document.getElementById('save-note-filters');
+const filterNote = document.getElementById('apply-status');
 const filterFileInput = document.getElementById('file-import');
 const filterFields = {
   ngwords: document.getElementById('opt-ngwords'),
@@ -44,6 +44,7 @@ for (const button of filterForm.querySelectorAll('.btn-export')) {
   });
 }
 
+filterForm.dataset.appliedText = 'Filters saved';
 wireSettingsForm(filterForm, filterNote, () => ({
   ngWords: filterLines(filterFields.ngwords.value),
   ngUsers: filterLines(filterFields.ngusers.value),

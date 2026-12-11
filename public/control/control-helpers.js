@@ -18,6 +18,13 @@ function postJson(path, body) {
 function setNote(note, message, isError = false) {
   note.textContent = message;
   note.dataset.error = String(isError);
+  if (note.id !== 'apply-status') return;
+  // The top-bar status fades out after a success; errors stay until fixed.
+  clearTimeout(note.fadeTimer);
+  note.dataset.visible = String(Boolean(message));
+  if (message && !isError && !message.endsWith('…')) {
+    note.fadeTimer = setTimeout(() => { note.dataset.visible = 'false'; }, 2500);
+  }
 }
 
 let initialSettings;
@@ -29,19 +36,63 @@ function watchPanel(element, onVisibility) {
   update();
 }
 
+// Settings apply as soon as they change: checkboxes and template picks at
+// once, typing after a short pause. `note` shows the outcome.
 function wireSettingsForm(form, note, read, apply) {
-  const button = form.querySelector('.btn-save');
-  button.type = 'submit';
+  const TYPING_DELAY = 500;
   let loaded = false;
   let loading = false;
   let saving = false;
-  let revision = 0;
+  let queued = false;
+  let timer;
 
-  function changed() {
-    if (!loaded) return;
-    revision++;
-    setNote(note, 'Unsaved changes');
+  function setSaving(value) {
+    saving = value;
+    form.dataset.saving = String(value);
   }
+
+  function changed(event) {
+    if (!loaded) return;
+    clearTimeout(timer);
+    const target = event?.target;
+    const typing = target && (target.tagName === 'TEXTAREA' || ['text', 'number', 'range'].includes(target.type));
+    setNote(note, 'Applying…');
+    timer = setTimeout(save, typing ? TYPING_DELAY : 0);
+  }
+
+  async function save() {
+    timer = undefined;
+    if (saving) {
+      queued = true;
+      return;
+    }
+    if (!form.checkValidity()) {
+      const field = form.querySelector(':invalid');
+      setNote(note, (field?.labels?.[0]?.textContent.trim() || 'A field') + ': ' + field?.validationMessage, true);
+      return;
+    }
+    setSaving(true);
+    try {
+      const saved = await postJson('/api/settings', read());
+      form.dispatchEvent(new CustomEvent('settings-saved', { detail: saved }));
+      if (!queued && timer === undefined) setNote(note, form.dataset.appliedText || 'Applied to OBS');
+    } catch (error) {
+      setNote(note, error.message, true);
+    } finally {
+      setSaving(false);
+      if (queued) {
+        queued = false;
+        save();
+      }
+    }
+  }
+
+  // A change still waiting for its pause is sent if the window closes.
+  window.addEventListener('pagehide', () => {
+    if (timer === undefined || !loaded) return;
+    clearTimeout(timer);
+    navigator.sendBeacon('/api/settings', new Blob([JSON.stringify(read())], { type: 'application/json' }));
+  });
 
   watchPanel(form, async (visible) => {
     if (!visible || loaded || loading) return;
@@ -53,7 +104,6 @@ function wireSettingsForm(form, note, read, apply) {
       });
       await apply(await initialSettings);
       loaded = true;
-      button.disabled = false;
     } catch (error) {
       setNote(note, error.message, true);
     } finally {
@@ -62,25 +112,12 @@ function wireSettingsForm(form, note, read, apply) {
   });
 
   form.addEventListener('input', changed);
-  form.addEventListener('submit', async (event) => {
+  form.addEventListener('submit', (event) => {
     event.preventDefault();
-    if (!loaded || saving) return;
-    const savingRevision = revision;
-    saving = true;
-    button.disabled = true;
-    setNote(note, 'Saving…');
-    try {
-      const saved = await postJson('/api/settings', read());
-      form.dispatchEvent(new CustomEvent('settings-saved', { detail: saved }));
-      setNote(note, revision === savingRevision ? 'Saved.' : 'Unsaved changes');
-    } catch (error) {
-      setNote(note, error.message, true);
-    } finally {
-      saving = false;
-      button.disabled = false;
-    }
+    clearTimeout(timer);
+    save();
   });
-  return changed;
+  return () => changed();
 }
 
 function wireOverlayLink(buttonId, linkId, path) {
@@ -137,7 +174,7 @@ function createPreviewPlayback(button, play, interval) {
   };
 }
 
-function renderThemeGallery(container, items, selected, select, buildTools) {
+function renderThemeGallery(container, items, selected, select, buildTools, liveId) {
   container.replaceChildren();
   for (const item of items) {
     const card = document.createElement('div');
@@ -148,6 +185,12 @@ function renderThemeGallery(container, items, selected, select, buildTools) {
     const title = document.createElement('strong');
     title.textContent = item.name;
     button.append(title);
+    if (item.id === liveId) {
+      const live = document.createElement('span');
+      live.className = 'theme-live';
+      live.textContent = 'Live in OBS';
+      button.append(live);
+    }
     button.setAttribute('aria-pressed', String(item.id === selected));
     button.addEventListener('click', () => select(item));
     card.append(button);
@@ -160,3 +203,6 @@ function renderThemeGallery(container, items, selected, select, buildTools) {
 wireOverlayLink('btn-copy-link', 'overlay-link', '/overlay/chat/index.html');
 wireOverlayLink('btn-copy-alert-link', 'alert-link', '/overlay/alerts/index.html');
 wireOverlayLink('btn-copy-stats-link', 'stats-link', '/overlay/stats/index.html');
+wireOverlayLink('btn-copy-overlay-page', 'overlay-page-link', '/overlay/chat/index.html');
+wireOverlayLink('btn-copy-alert-page', 'alert-page-link', '/overlay/alerts/index.html');
+wireOverlayLink('btn-copy-stats-page', 'stats-page-link', '/overlay/stats/index.html');

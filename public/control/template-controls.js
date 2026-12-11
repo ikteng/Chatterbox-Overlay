@@ -4,7 +4,6 @@ function createTemplateControls({ form, editor, endpoint, section, defaultName, 
   const picker = editor.querySelector('input[type="file"]');
   const browse = dropzone.querySelector('button');
   const note = editor.querySelector('.template-import-note');
-  const saveButton = form.querySelector('.btn-save');
   let templates = [];
   let selectedId = 'default';
   let savedId = 'default';
@@ -41,7 +40,7 @@ function createTemplateControls({ form, editor, endpoint, section, defaultName, 
       remove.classList.add('template-delete');
       tools.append(reveal, remove);
       return tools;
-    });
+    }, savedId);
   }
 
   async function refresh() {
@@ -66,14 +65,14 @@ function createTemplateControls({ form, editor, endpoint, section, defaultName, 
 
   function deleteTemplate(template, url) {
     if (busy) return;
-    if (saveButton.disabled) {
+    if (form.dataset.saving === 'true') {
       setNote(note, 'Wait for the settings to finish saving.');
       return;
     }
     const fallback = template.id === savedId ? ` OBS will switch to ${defaultName}.` : '';
     if (!confirm(`Delete "${template.name}"?` + fallback)) return;
     run(async () => {
-      saveButton.disabled = true;
+      form.dataset.saving = 'true';
       try {
         const result = await requestJson(url, { method: 'DELETE' });
         savedId = result.templateId;
@@ -84,7 +83,7 @@ function createTemplateControls({ form, editor, endpoint, section, defaultName, 
         gallery.querySelector('[aria-pressed="true"]')?.focus();
         setNote(note, `Deleted "${template.name}".` + (result.switched ? ` OBS switched to ${defaultName}.` : ''));
       } finally {
-        saveButton.disabled = false;
+        form.dataset.saving = 'false';
       }
     });
   }

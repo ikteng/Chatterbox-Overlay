@@ -15,9 +15,9 @@
       <nav aria-label="Workspace">
         <p class="nav-label">Workspace</p>
         <a class="tab-btn" href="#overview" data-tab="overview"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h7v7H3zm11 0h7v7h-7zM3 14h7v7H3zm11 0h7v7h-7z"/></svg>Overview</a>
-        <a class="tab-btn" href="#sources" data-tab="sources"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8a9 9 0 0 0 0 8m14-8a9 9 0 0 1 0 8M8 10a4 4 0 0 0 0 4m8-4a4 4 0 0 1 0 4m-4-2h.01"/></svg>Connections</a>
         <a class="tab-btn" href="#overlay" data-tab="overlay"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18v13H3zm5 17h8m-4-4v4"/></svg>Chat overlay</a>
         <a class="tab-btn" href="#alerts" data-tab="alerts"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 8-3 8h18s-3-1-3-8m-8 12a2 2 0 0 0 4 0"/></svg>Alerts</a>
+        <a class="tab-btn" href="#stats" data-tab="stats"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zm10 3a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/></svg>Stream info</a>
         <a class="tab-btn" href="#filters" data-tab="filters"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s7-3.5 7-10V5l-7-3-7 3v7c0 6.5 7 10 7 10zm-3-10 2 2 4-4"/></svg>Filters</a>
       </nav>
       <div class="sidebar-footer"><span class="feature-icon"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18v13H3zm5 17h8m-4-4v4"/></svg></span><div><strong>OBS browser sources</strong><a href="#obs">View setup links <svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a></div></div>
@@ -26,37 +26,12 @@
       <header class="topbar">
         <button class="menu-button secondary" type="button" id="menu-button" aria-label="Toggle navigation" aria-expanded="false" aria-controls="sidebar"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
         <span class="breadcrumb">Workspace <span>/</span> <strong id="page-label">Overview</strong></span>
+        <span class="apply-status" id="apply-status" role="status" aria-live="polite"></span>
         <div class="server-status" id="server-status" role="status"><span class="dot"></span><span>Connecting to local server</span></div>
       </header>
       <main id="main-content">
         <section class="tab-panel" data-tab="overview">
-          <div class="hero">
-            <div class="hero-content"><h1>Your stream chat,<br />in one place.</h1><p>Bring Twitch and YouTube chat together, style it, and put it on stream with OBS.</p><a class="primary hero-button" href="#sources"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8a9 9 0 0 0 0 8m14-8a9 9 0 0 1 0 8M8 10a4 4 0 0 0 0 4m8-4a4 4 0 0 1 0 4m-4-2h.01"/></svg> Connect a stream <svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a></div>
-            <div class="hero-art" aria-hidden="true"><div class="hero-orbit orbit-outer"></div><div class="hero-orbit orbit-inner"></div><div class="art-bubble art-bubble-main"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l1.8-3.3A8.5 8.5 0 1 1 21 11.5zM8 12h.01m4 0h.01m4 0h.01"/></svg></div><div class="art-bubble art-bubble-twitch"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3h17v12l-5 5h-4l-3 3v-3H4zm6 5v5m6-5v5"/></svg></div><div class="art-bubble art-bubble-youtube"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7q0-2 2-2h14q2 0 2 2v10q0 2-2 2H5q-2 0-2-2zm7 2 5 3-5 3z"/></svg></div><i class="spark spark-one"></i><i class="spark spark-two"></i><i class="spark spark-three"></i></div>
-          </div>
-          <div class="overview-grid">
-            <section class="panel monitor">
-              <div class="panel-heading"><div><h2>Live chat</h2><p>Incoming messages and stream events</p></div><button class="secondary" id="clear-feed" type="button" disabled>Clear view</button></div>
-              <div class="feed-tools"><label class="sr-only" for="feed-filter">Filter activity by platform</label><select id="feed-filter"><option value="all">All platforms</option><option value="twitch">Twitch</option><option value="youtube">YouTube</option></select></div>
-              <div class="feed-scroll" id="feed-scroll">
-                <div class="feed-empty" id="feed-empty"><span class="feature-icon"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l1.8-3.3A8.5 8.5 0 1 1 21 11.5zM8 12h.01m4 0h.01m4 0h.01"/></svg></span><strong>Waiting for chat</strong><p>Connect a stream to see messages here.</p></div>
-                <ol id="live-feed" aria-label="Recent stream activity"></ol>
-              </div>
-            </section>
-            <section class="panel connection-summary">
-              <div class="panel-heading"><div><h2>Connections</h2><p id="source-summary">0 of 2 connected</p></div><a class="text-link" href="#sources">Manage <svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a></div>
-              <div class="service-row" data-source-summary="twitch"><span class="service-icon twitch"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3h17v12l-5 5h-4l-3 3v-3H4zm6 5v5m6-5v5"/></svg></span><strong>Twitch</strong><span class="source-state"><span class="dot"></span><span>Disconnected</span></span></div>
-              <div class="service-row" data-source-summary="youtube"><span class="service-icon youtube"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7q0-2 2-2h14q2 0 2 2v10q0 2-2 2H5q-2 0-2-2zm7 2 5 3-5 3z"/></svg></span><strong>YouTube</strong><span class="source-state"><span class="dot"></span><span>Disconnected</span></span></div>
-              <div class="next-step"><span class="feature-icon"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18v13H3zm5 17h8m-4-4v4"/></svg></span><div><strong>Make it yours</strong><p>Choose a chat style and preview it before going live.</p><a class="text-link" href="#overlay">Customize chat <svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a></div></div>
-            </section>
-          </div>
-          <section class="panel obs-panel" id="obs" tabindex="-1">
-            <div class="panel-heading"><div><h2>Add to OBS</h2><p>In OBS, add a Browser Source and paste the URL. Use a separate source for each overlay.</p></div></div>
-            <div class="obs-grid"><div class="obs-source"><span class="feature-icon"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18v13H3zm5 17h8m-4-4v4"/></svg></span><div class="obs-source-info"><strong>Chat overlay</strong><a id="overlay-link" target="_blank" rel="noopener"></a></div><button type="button" class="btn-copy secondary" id="btn-copy-link"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 8h12v12H8zM4 16V4h12"/></svg><span class="btn-label">Copy URL</span></button></div><div class="obs-source"><span class="feature-icon"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 8-3 8h18s-3-1-3-8m-8 12a2 2 0 0 0 4 0"/></svg></span><div class="obs-source-info"><strong>Alert box</strong><a id="alert-link" target="_blank" rel="noopener"></a></div><button type="button" class="btn-copy secondary" id="btn-copy-alert-link"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 8h12v12H8zM4 16V4h12"/></svg><span class="btn-label">Copy URL</span></button></div><div class="obs-source"><span class="feature-icon"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zm10 3a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/></svg></span><div class="obs-source-info"><strong>Stream info</strong><a id="stats-link" target="_blank" rel="noopener"></a></div><button type="button" class="btn-copy secondary" id="btn-copy-stats-link"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 8h12v12H8zM4 16V4h12"/></svg><span class="btn-label">Copy URL</span></button></div></div>
-          </section>
-        </section>
-        <section class="tab-panel" data-tab="sources" hidden>
-          <div class="page-heading"><h1>Connections</h1><p>Connect the public chats you want to bring into Chatterbox.</p></div>
+          <div class="page-heading"><h1>Overview</h1><p>Connect your chats, watch them arrive, and add the overlays to OBS.</p></div>
           <div class="source-grid">
             <form class="platform-card panel" data-platform="twitch">
           <div class="platform-card-head"><span class="service-icon twitch"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3h17v12l-5 5h-4l-3 3v-3H4zm6 5v5m6-5v5"/></svg></span><div><h2>Twitch</h2><div class="status-text" role="status">Disconnected</div></div><span class="count-badge">0 messages</span></div>
@@ -73,14 +48,27 @@
           <p class="source-error" role="status" hidden></p>
         </form>
           </div>
-          <a class="text-link back-link" href="#overview">View live chat <svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
+          <div class="overview-grid">
+            <section class="panel monitor">
+              <div class="panel-heading"><div><h2>Live chat</h2><p>Incoming messages and stream events</p></div><button class="secondary" id="clear-feed" type="button" disabled>Clear view</button></div>
+              <div class="feed-tools"><label class="sr-only" for="feed-filter">Filter activity by platform</label><select id="feed-filter"><option value="all">All platforms</option><option value="twitch">Twitch</option><option value="youtube">YouTube</option></select></div>
+              <div class="feed-scroll" id="feed-scroll">
+                <div class="feed-empty" id="feed-empty"><span class="feature-icon"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l1.8-3.3A8.5 8.5 0 1 1 21 11.5zM8 12h.01m4 0h.01m4 0h.01"/></svg></span><strong>Waiting for chat</strong><p>Connect a stream to see messages here.</p></div>
+                <ol id="live-feed" aria-label="Recent stream activity"></ol>
+              </div>
+            </section>
+            <section class="panel obs-panel" id="obs" tabindex="-1">
+            <div class="panel-heading"><div><h2>Add to OBS</h2><p>In OBS, add a Browser Source and paste the URL. Use a separate source for each overlay.</p></div></div>
+            <div class="obs-grid"><div class="obs-source"><span class="feature-icon"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18v13H3zm5 17h8m-4-4v4"/></svg></span><div class="obs-source-info"><strong>Chat overlay</strong><a id="overlay-link" target="_blank" rel="noopener"></a></div><button type="button" class="btn-copy secondary" id="btn-copy-link"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 8h12v12H8zM4 16V4h12"/></svg><span class="btn-label">Copy URL</span></button></div><div class="obs-source"><span class="feature-icon"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 8-3 8h18s-3-1-3-8m-8 12a2 2 0 0 0 4 0"/></svg></span><div class="obs-source-info"><strong>Alert box</strong><a id="alert-link" target="_blank" rel="noopener"></a></div><button type="button" class="btn-copy secondary" id="btn-copy-alert-link"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 8h12v12H8zM4 16V4h12"/></svg><span class="btn-label">Copy URL</span></button></div><div class="obs-source"><span class="feature-icon"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zm10 3a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/></svg></span><div class="obs-source-info"><strong>Stream info</strong><a id="stats-link" target="_blank" rel="noopener"></a></div><button type="button" class="btn-copy secondary" id="btn-copy-stats-link"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 8h12v12H8zM4 16V4h12"/></svg><span class="btn-label">Copy URL</span></button></div></div>
+          </section>
+          </div>
         </section>
         <section class="tab-panel" data-tab="overlay" hidden>
-          <div class="page-heading"><h1>Chat overlay</h1><p>Choose how viewer messages look in OBS.</p></div>
+          <div class="page-heading with-action"><div><h1>Chat overlay</h1><p>Choose how viewer messages look in OBS.</p></div><div class="obs-source obs-inline"><div class="obs-source-info"><strong>OBS browser source</strong><a id="overlay-page-link" target="_blank" rel="noopener"></a></div><button type="button" class="btn-copy secondary" id="btn-copy-overlay-page"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 8h12v12H8zM4 16V4h12"/></svg><span class="btn-label">Copy URL</span></button></div></div>
           <div class="editor-grid">
             <form class="panel editor" id="chat-settings">
               <div id="chat-template-editor">
-              <div class="panel-heading"><div><h2>Chat template</h2><p>Choose a template to preview it.</p></div></div>
+              <div class="panel-heading"><div><h2>Chat template</h2><p>Pick a template. OBS updates straight away.</p></div></div>
               <div class="template-dropzone" id="template-dropzone">
                 <div><strong>Drop template files here</strong><p id="template-file-types">Individual template ZIPs or standalone CSS files.</p></div>
                 <button type="button" class="secondary" id="btn-import-template" aria-describedby="template-file-types" disabled>Browse files</button>
@@ -93,11 +81,10 @@
                 <div><label for="opt-max">Message limit</label><input type="number" id="opt-max" min="1" max="100" step="1" required value="20" /></div>
                 <div><label for="opt-lifetime">Hide messages after</label><input type="number" id="opt-lifetime" min="0" step="any" required value="0" aria-describedby="lifetime-hint" /><small id="lifetime-hint">Seconds · 0 keeps messages visible</small></div>
               </div>
-              <div class="save-row"><button type="button" class="btn-save primary" disabled><span class="btn-label">Save settings</span></button><span class="save-note" id="save-note" role="status"></span></div>
             </form>
             <section class="panel preview-panel">
               <div class="panel-heading">
-                <div><h2>Chat preview</h2><p>Sample messages play automatically.</p></div>
+                <div><h2>Chat preview</h2><p id="chat-preview-hint">Sample messages play automatically.</p></div>
                 <div class="preview-actions">
                   <button type="button" class="secondary" id="btn-sample-chat" disabled>Add message</button>
                   <button type="button" class="secondary" id="btn-pause-chat" disabled>Pause samples</button>
@@ -106,14 +93,13 @@
               <div class="preview-frame-wrap chat-preview-wrap"><iframe title="Chat preview" class="preview-frame" id="preview-frame" sandbox="allow-scripts allow-same-origin"></iframe></div>
             </section>
           </div>
-          <a class="text-link back-link" href="#obs">Get the OBS URL <svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
         </section>
         <section class="tab-panel" data-tab="alerts" hidden>
-          <div class="page-heading"><h1>Alerts</h1><p>Customize the notification shown for subscriptions, raids, memberships, and other supported events.</p></div>
+          <div class="page-heading with-action"><div><h1>Alerts</h1><p>Customize the notification shown for subscriptions, raids, memberships, and other supported events.</p></div><div class="obs-source obs-inline"><div class="obs-source-info"><strong>OBS browser source</strong><a id="alert-page-link" target="_blank" rel="noopener"></a></div><button type="button" class="btn-copy secondary" id="btn-copy-alert-page"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 8h12v12H8zM4 16V4h12"/></svg><span class="btn-label">Copy URL</span></button></div></div>
           <div class="editor-grid">
             <form class="panel editor" id="alert-settings">
               <div id="alert-template-editor">
-                <div class="panel-heading"><div><h2>Alert template</h2><p>Choose a template to preview it.</p></div></div>
+                <div class="panel-heading"><div><h2>Alert template</h2><p>Pick a template. OBS updates straight away.</p></div></div>
                 <div class="template-dropzone" id="alert-template-dropzone">
                   <div><strong>Drop alert template files here</strong><p id="alert-template-file-types">Standalone CSS or a ZIP containing style.css.</p></div>
                   <button type="button" class="secondary" id="btn-import-alert-template" aria-describedby="alert-template-file-types" disabled>Browse files</button>
@@ -141,7 +127,6 @@
                 <div><label for="opt-alerts-chat-milestone">Chat milestone every</label><input type="number" id="opt-alerts-chat-milestone" min="0" max="1000000" step="1" required value="0" /><p class="field-hint">Messages across platforms. 0 turns it off.</p></div>
                 <div><label for="opt-alerts-viewer-milestone">Viewer milestone every</label><input type="number" id="opt-alerts-viewer-milestone" min="0" max="1000000" step="1" required value="0" /><p class="field-hint">Viewers across platforms. 0 turns it off.</p></div>
               </div>
-              <div class="save-row"><button type="button" class="btn-save primary" disabled><span class="btn-label">Save settings</span></button><span class="save-note" id="save-note-alerts" role="status"></span></div>
             </form>
             <section class="panel preview-panel">
               <div class="panel-heading">
@@ -154,7 +139,22 @@
               <div class="preview-frame-wrap"><iframe title="Alert preview" class="preview-frame" id="alert-preview-frame" sandbox="allow-scripts allow-same-origin"></iframe></div>
             </section>
           </div>
-          <a class="text-link back-link" href="#obs">Get the OBS URL <svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
+        </section>
+        <section class="tab-panel" data-tab="stats" hidden>
+          <div class="page-heading with-action"><div><h1>Stream info</h1><p>Show your live viewer count, and stream titles if you like, on stream.</p></div><div class="obs-source obs-inline"><div class="obs-source-info"><strong>OBS browser source</strong><a id="stats-page-link" target="_blank" rel="noopener"></a></div><button type="button" class="btn-copy secondary" id="btn-copy-stats-page"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 8h12v12H8zM4 16V4h12"/></svg><span class="btn-label">Copy URL</span></button></div></div>
+          <div class="editor-grid">
+            <form class="panel editor" id="stats-settings">
+              <div class="panel-heading"><div><h2>Display</h2><p>Changes show in OBS straight away.</p></div></div>
+              <label for="opt-stats-platform">Platforms</label>
+              <select id="opt-stats-platform"><option value="all">YouTube and Twitch</option><option value="youtube">YouTube only</option><option value="twitch">Twitch only</option></select>
+              <div class="toggle-row"><label><input type="checkbox" id="opt-stats-total" /> Combine into one number</label><label><input type="checkbox" id="opt-stats-title" /> Show stream titles</label></div>
+              <p class="field-hint">The overlay stays empty while none of your connected streams is live. Viewer counts refresh every 30 seconds.</p>
+            </form>
+            <section class="panel preview-panel">
+              <div class="panel-heading"><div><h2>Preview</h2><p>Live numbers while you are live, sample numbers otherwise.</p></div></div>
+              <div class="preview-frame-wrap stats-preview-wrap"><iframe title="Stream info preview" class="preview-frame" id="stats-preview-frame" sandbox="allow-scripts allow-same-origin"></iframe></div>
+            </section>
+          </div>
         </section>
         <section class="tab-panel" data-tab="filters" hidden>
           <div class="page-heading"><h1>Filters</h1><p>Block words and usernames across incoming chat and alerts.</p></div>
@@ -164,7 +164,6 @@
               <div class="panel editor"><label class="filter-title" for="opt-ngusers">Blocked usernames</label><p class="field-hint" id="ngusers-hint">One username per line. Matches the full display name.</p><textarea id="opt-ngusers" aria-describedby="ngusers-hint" rows="7"></textarea><div class="row"><button type="button" class="btn-import secondary" data-target="ngusers"><span class="btn-label">Import TXT</span></button><button type="button" class="btn-export secondary" data-target="ngusers"><span class="btn-label">Export TXT</span></button></div></div>
             </div>
             <input type="file" id="file-import" accept=".txt,text/plain" hidden />
-            <div class="save-row"><button type="button" class="btn-save primary" disabled><span class="btn-label">Save settings</span></button><span class="save-note" id="save-note-filters" role="status"></span></div>
           </form>
         </section>
       </main>
@@ -174,6 +173,7 @@
   <script src="template-controls.js"></script>
   <script src="settings/overlay-settings.js"></script>
   <script src="settings/alert-settings.js"></script>
+  <script src="settings/stats-settings.js"></script>
   <script src="filters.js"></script>
   <script src="platform-cards/platform-cards.js"></script>
   <script src="/shared/ws-client.js"></script>

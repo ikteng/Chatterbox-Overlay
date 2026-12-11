@@ -8,11 +8,12 @@
 <body>
 <!--
   Live viewer count (and optionally title) for each connected platform.
-  URL options:
+  Set these on the control panel's Stream info page. URL options override
+  them for this one source:
     ?platform=youtube|twitch  show one platform only
-    ?total=1                  one combined viewer count instead of one per platform
-    ?title=1                  also show each stream's title
-    ?preview=1                fill with sample numbers (for styling)
+    ?total=1 / ?total=0       one combined viewer count, or one per platform
+    ?title=1 / ?title=0       show or hide each stream's title
+    ?preview=1                sample numbers while nothing is live (for styling)
   Restyle with the --stats-* variables in style.css.
 -->
 <div id="stats" class="stats"></div>
