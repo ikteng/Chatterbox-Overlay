@@ -4,12 +4,12 @@ Free, local, unified chat overlay for YouTube and Twitch live streams — no API
 
 ## How it works
 
-- **YouTube**: scrapes the public `live_chat` page and polls YouTube's internal continuation endpoint (same data the embedded chat iframe uses), honoring its low-latency "invalidation" hint to poll again almost immediately when new activity is pending.
+- **YouTube**: scrapes the public `live_chat` page and polls YouTube's internal continuation endpoint (same data the embedded chat iframe uses), polling every 0.5 seconds while messages are arriving and easing off to every 2 seconds when chat is quiet.
 - **Twitch**: connects anonymously to Twitch IRC over WebSocket (`justinfan` guest login) — Twitch officially allows this for read-only chat, so messages arrive the instant Twitch sends them (no polling).
 
 Both platforms also surface non-text chat events — Twitch subs/resubs/gift subs/raids (`USERNOTICE`), YouTube memberships/Super Stickers/gift memberships — as a distinct event stream alongside regular chat messages.
 
-With a channel address (`@handle` or a channel URL), Chatterbox checks the channel's `/live` page every minute, joins the chat when a stream starts, and waits for the next stream when it ends.
+With a channel address (`@handle` or a channel URL), Chatterbox checks the channel's mobile `/live` page every minute (reading only its first few KB), joins the chat when a stream starts, and waits for the next stream when it ends.
 
 While the chat overlay or the stream info overlay is open, Chatterbox also reads live status, viewer count and title every 30 seconds: from the request YouTube's watch page uses to refresh "watching now", and from Twitch's public web API. Neither needs a login.
 

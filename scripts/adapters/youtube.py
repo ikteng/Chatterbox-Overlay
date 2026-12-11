@@ -11,6 +11,8 @@ from urllib.parse import quote
 from url_parse import extract_youtube_channel, extract_youtube_id
 
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+# The mobile site names the live video ~2 KB into the page instead of ~900 KB.
+MOBILE_UA = "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36"
 
 _API_KEY_RE = re.compile(r'"INNERTUBE_API_KEY":"([^"]+)"')
 _CLIENT_VERSION_RE = re.compile(r'"INNERTUBE_CLIENT_VERSION":"([^"]+)"')
@@ -18,6 +20,10 @@ _CANONICAL_VIDEO_RE = re.compile(r'<link rel="canonical" href="https://www\.yout
 
 # How often a followed channel is checked for a new live stream.
 CHANNEL_CHECK_SECONDS = 60
+# Live chat polling: quick while messages are arriving, easing off when quiet.
+ACTIVE_POLL_MS = 500
+IDLE_POLL_MS = 2000
+_HEAD_LIMIT = 256 * 1024
 
 
 def find_json(html, marker):
@@ -287,15 +293,17 @@ def parse_event_item(item, seen):
     return None
 
 
-def parse_updated_metadata(data):
+def parse_updated_metadata(data, previous=None):
     """Viewer count and title from youtubei/v1/updated_metadata, the request
-    the YouTube watch page itself repeats to refresh "N watching now"."""
-    meta = {"live": False, "viewers": None, "title": None}
+    the YouTube watch page itself repeats to refresh "N watching now".
+    Follow-up replies only carry what changed, so start from `previous`."""
+    meta = dict(previous or {"live": False, "viewers": None, "title": None})
     for action in (data or {}).get("actions") or []:
         viewership = action.get("updateViewershipAction")
         if viewership:
             counter = (viewership.get("viewCount") or {}).get("videoViewCountRenderer") or {}
             meta["live"] = bool(counter.get("isLive"))
+            meta["viewers"] = None
             if meta["live"]:
                 try:
                     meta["viewers"] = int(counter.get("originalViewCount"))
@@ -305,6 +313,15 @@ def parse_updated_metadata(data):
         if title:
             meta["title"] = "".join(r.get("text", "") for r in (title.get("title") or {}).get("runs") or []) or None
     return meta
+
+
+def metadata_continuation(data):
+    cont = (data or {}).get("continuation") or {}
+    for kind in ("timedContinuationData", "invalidationContinuationData"):
+        token = (cont.get(kind) or {}).get("continuation")
+        if token:
+            return token
+    return None
 
 
 class RecentChatIds:
@@ -344,6 +361,8 @@ class YouTubeAdapter:
         self.api_key = None
         self.client_version = None
         self.continuation = None
+        self._meta = None
+        self._meta_continuation = None
         self._task = None
 
     @property
@@ -406,19 +425,28 @@ class YouTubeAdapter:
             await asyncio.sleep(CHANNEL_CHECK_SECONDS)
 
     async def _find_live_video(self):
+        # Read only until the canonical link instead of the whole page.
         async with aiohttp.ClientSession() as session:
             async with session.get(
-                f"https://www.youtube.com/{quote(self.channel, safe='/@')}/live",
-                headers={"User-Agent": UA, "Accept-Language": "en-US,en"},
+                f"https://m.youtube.com/{quote(self.channel, safe='/@')}/live",
+                headers={"User-Agent": MOBILE_UA, "Accept-Language": "en-US,en"},
             ) as res:
                 if res.status == 404:
                     raise ChannelNotFound()
                 res.raise_for_status()
-                return find_live_video_id(await res.text())
+                head = b""
+                async for chunk in res.content.iter_chunked(16 * 1024):
+                    head += chunk
+                    tag = head.find(b'rel="canonical"')
+                    if (tag != -1 and head.find(b">", tag) != -1) or b"</head>" in head or len(head) > _HEAD_LIMIT:
+                        break
+                return find_live_video_id(head.decode("utf-8", "replace"))
 
     async def _open_chat(self):
         """Load the video's chat page. Returns None when ready, else why not."""
         self.seen = RecentChatIds()
+        self._meta = None
+        self._meta_continuation = None
         try:
             async with aiohttp.ClientSession() as session:
                 async with session.get(
@@ -440,6 +468,7 @@ class YouTubeAdapter:
 
     async def poll(self):
         """Read chat until it ends. Returns why it ended, or None when stopped."""
+        idle_ms = ACTIVE_POLL_MS
         async with aiohttp.ClientSession() as session:
             while self.running:
                 try:
@@ -484,8 +513,10 @@ class YouTubeAdapter:
                     delay = next_cont.get("timeoutMs") or 1500
                     if is_invalidation:
                         # invalidationContinuationData's timeoutMs is a "come back by"
-                        # ceiling, not a mandated wait — poll much sooner for low latency.
-                        delay = min(delay, 100)
+                        # ceiling, not a mandated wait. Poll sooner, but only quickly
+                        # while chat is active: an idle chat settles at IDLE_POLL_MS.
+                        idle_ms = ACTIVE_POLL_MS if actions else min(idle_ms * 2, IDLE_POLL_MS)
+                        delay = min(delay, idle_ms)
                     else:
                         delay = min(delay, 1500)
                     await asyncio.sleep(delay / 1000)
@@ -499,15 +530,29 @@ class YouTubeAdapter:
     async def fetch_meta(self, session):
         if not self.api_key or not self.video_id:
             return {"live": False, "viewers": None, "title": None}
-        async with session.post(
-            f"https://www.youtube.com/youtubei/v1/updated_metadata?key={self.api_key}",
-            headers={"Content-Type": "application/json", "User-Agent": UA},
-            json={
-                "context": {"client": {"clientName": "WEB", "clientVersion": self.client_version, "hl": "en"}},
-                "videoId": self.video_id,
-            },
-        ) as res:
-            return parse_updated_metadata(await res.json())
+        # The first reply is ~70 KB (description, merch shelf…); continuing from
+        # its token returns only what changed, usually ~4 KB.
+        video_id = self.video_id
+        body = {"context": {"client": {"clientName": "WEB", "clientVersion": self.client_version, "hl": "en"}}}
+        if self._meta_continuation:
+            body["continuation"] = self._meta_continuation
+        else:
+            body["videoId"] = video_id
+        try:
+            async with session.post(
+                f"https://www.youtube.com/youtubei/v1/updated_metadata?key={self.api_key}",
+                headers={"Content-Type": "application/json", "User-Agent": UA},
+                json=body,
+            ) as res:
+                data = await res.json()
+        except Exception:
+            self._meta_continuation = None
+            raise
+        if video_id != self.video_id:
+            return None
+        self._meta = parse_updated_metadata(data, self._meta)
+        self._meta_continuation = metadata_continuation(data)
+        return self._meta
 
     def stop(self):
         self.running = False
