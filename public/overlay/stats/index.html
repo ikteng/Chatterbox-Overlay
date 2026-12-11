@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Chatterbox Overlay — Stream Info</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<!--
+  Live viewer count (and optionally title) for each connected platform.
+  URL options:
+    ?platform=youtube|twitch  show one platform only
+    ?total=1                  one combined viewer count instead of one per platform
+    ?title=1                  also show each stream's title
+    ?preview=1                fill with sample numbers (for styling)
+  Restyle with the --stats-* variables in style.css.
+-->
+<div id="stats" class="stats"></div>
+<script src="/shared/ws-client.js"></script>
+<script src="/overlay/stats/stats.js"></script>
+</body>
+</html>

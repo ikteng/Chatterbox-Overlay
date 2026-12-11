@@ -6,12 +6,18 @@ from collections import OrderedDict
 
 import aiohttp
 
-from url_parse import extract_youtube_id
+from urllib.parse import quote
+
+from url_parse import extract_youtube_channel, extract_youtube_id
 
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
 
 _API_KEY_RE = re.compile(r'"INNERTUBE_API_KEY":"([^"]+)"')
 _CLIENT_VERSION_RE = re.compile(r'"INNERTUBE_CLIENT_VERSION":"([^"]+)"')
+_CANONICAL_VIDEO_RE = re.compile(r'<link rel="canonical" href="https://www\.youtube\.com/watch\?v=([A-Za-z0-9_-]{11})"')
+
+# How often a followed channel is checked for a new live stream.
+CHANNEL_CHECK_SECONDS = 60
 
 
 def find_json(html, marker):
@@ -315,9 +321,21 @@ class RecentChatIds:
             self.ids.popitem(last=False)
 
 
+def find_live_video_id(html):
+    """A channel's /live page names its current live (or upcoming) video as
+    the canonical URL; when the channel is offline it names the channel."""
+    m = _CANONICAL_VIDEO_RE.search(html)
+    return m.group(1) if m else None
+
+
+class ChannelNotFound(Exception):
+    pass
+
+
 class YouTubeAdapter:
     def __init__(self, url, on_message, on_status, on_event=None):
         self.video_id = extract_youtube_id(url)
+        self.channel = None if self.video_id else extract_youtube_channel(url)
         self.on_message = on_message
         self.on_status = on_status
         self.on_event = on_event
@@ -328,11 +346,79 @@ class YouTubeAdapter:
         self.continuation = None
         self._task = None
 
+    @property
+    def channel_label(self):
+        return self.channel if self.channel and self.channel.startswith("@") else "the channel"
+
     async def start(self):
+        if self.channel:
+            self.running = True
+            self.on_status("connecting", f"Looking for a live stream on {self.channel_label}…")
+            self._task = asyncio.ensure_future(self._follow_channel())
+            return
         if not self.video_id:
             self.on_status("error", "Could not parse YouTube video ID from URL")
             return
         self.running = True
+        problem = await self._open_chat()
+        if problem:
+            self.on_status("error", problem)
+            self.running = False
+            return
+        self.on_status("connected", "YouTube chat connected")
+        self._task = asyncio.ensure_future(self._run_video())
+
+    async def _run_video(self):
+        problem = await self.poll()
+        if problem and self.running:
+            self.on_status("error", problem)
+        self.running = False
+
+    async def _follow_channel(self):
+        finished = None  # /live can keep pointing at a stream for a while after it ends
+        while self.running:
+            try:
+                video_id = await self._find_live_video()
+            except ChannelNotFound:
+                self.on_status("error", f"YouTube channel {self.channel_label} was not found")
+                self.running = False
+                return
+            except Exception as err:
+                video_id = None
+                self.on_status("reconnecting", f"Could not check {self.channel_label}: {err}")
+
+            note = f"Waiting for {self.channel_label} to go live"
+            if video_id and video_id != finished:
+                self.video_id = video_id
+                problem = await self._open_chat()
+                if not problem:
+                    self.on_status("connected", f"YouTube chat connected ({self.channel_label})")
+                    await self.poll()
+                    finished = video_id
+                    note = f"Stream ended. Waiting for {self.channel_label} to go live again"
+                else:
+                    note = f"{problem}. Checking again in a minute"
+                self.video_id = None
+                self.api_key = None
+            if not self.running:
+                return
+            self.on_status("waiting", note)
+            await asyncio.sleep(CHANNEL_CHECK_SECONDS)
+
+    async def _find_live_video(self):
+        async with aiohttp.ClientSession() as session:
+            async with session.get(
+                f"https://www.youtube.com/{quote(self.channel, safe='/@')}/live",
+                headers={"User-Agent": UA, "Accept-Language": "en-US,en"},
+            ) as res:
+                if res.status == 404:
+                    raise ChannelNotFound()
+                res.raise_for_status()
+                return find_live_video_id(await res.text())
+
+    async def _open_chat(self):
+        """Load the video's chat page. Returns None when ready, else why not."""
+        self.seen = RecentChatIds()
         try:
             async with aiohttp.ClientSession() as session:
                 async with session.get(
@@ -340,25 +426,20 @@ class YouTubeAdapter:
                     headers={"User-Agent": UA, "Accept-Language": "en-US,en"},
                 ) as res:
                     html = await res.text()
-            self.api_key = extract_innertube_api_key(html)
-            self.client_version = extract_client_version(html)
-            yt_initial_data = find_json(html, "ytInitialData")
-            if not yt_initial_data or not self.api_key:
-                self.on_status("error", "Live chat not available (stream may not be live or has chat disabled)")
-                self.running = False
-                return
-            self.continuation = get_initial_continuation(yt_initial_data)
-            if not self.continuation:
-                self.on_status("error", "Could not find live chat continuation (is the stream live?)")
-                self.running = False
-                return
-            self.on_status("connected", "YouTube chat connected")
-            self._task = asyncio.ensure_future(self.poll())
         except Exception as err:
-            self.on_status("error", f"YouTube connect failed: {err}")
-            self.running = False
+            return f"YouTube connect failed: {err}"
+        self.api_key = extract_innertube_api_key(html)
+        self.client_version = extract_client_version(html)
+        yt_initial_data = find_json(html, "ytInitialData")
+        if not yt_initial_data or not self.api_key:
+            return "Live chat not available (stream may not be live or has chat disabled)"
+        self.continuation = get_initial_continuation(yt_initial_data)
+        if not self.continuation:
+            return "Could not find live chat continuation (is the stream live?)"
+        return None
 
     async def poll(self):
+        """Read chat until it ends. Returns why it ended, or None when stopped."""
         async with aiohttp.ClientSession() as session:
             while self.running:
                 try:
@@ -374,9 +455,7 @@ class YouTubeAdapter:
 
                     cont_actions = (data.get("continuationContents") or {}).get("liveChatContinuation")
                     if not cont_actions:
-                        self.on_status("error", "YouTube chat stream ended")
-                        self.running = False
-                        break
+                        return "YouTube chat stream ended"
 
                     actions = cont_actions.get("actions")
                     msgs, evts = parse_actions(actions, self.seen)
@@ -399,9 +478,7 @@ class YouTubeAdapter:
                         )
                         is_invalidation = invalidation is not None
                     if not next_cont:
-                        self.on_status("error", "YouTube chat ended (no continuation)")
-                        self.running = False
-                        break
+                        return "YouTube chat ended (no continuation)"
 
                     self.continuation = next_cont["continuation"]
                     delay = next_cont.get("timeoutMs") or 1500
@@ -412,13 +489,16 @@ class YouTubeAdapter:
                     else:
                         delay = min(delay, 1500)
                     await asyncio.sleep(delay / 1000)
+                except asyncio.CancelledError:
+                    raise
                 except Exception as err:
                     self.on_status("error", f"YouTube poll error: {err}")
                     await asyncio.sleep(3)
+        return None
 
     async def fetch_meta(self, session):
-        if not self.api_key:
-            return None
+        if not self.api_key or not self.video_id:
+            return {"live": False, "viewers": None, "title": None}
         async with session.post(
             f"https://www.youtube.com/youtubei/v1/updated_metadata?key={self.api_key}",
             headers={"Content-Type": "application/json", "User-Agent": UA},
@@ -431,3 +511,5 @@ class YouTubeAdapter:
 
     def stop(self):
         self.running = False
+        if self._task:
+            self._task.cancel()

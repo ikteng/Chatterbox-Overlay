@@ -159,3 +159,4 @@ function renderThemeGallery(container, items, selected, select, buildTools) {
 
 wireOverlayLink('btn-copy-link', 'overlay-link', '/overlay/chat/index.html');
 wireOverlayLink('btn-copy-alert-link', 'alert-link', '/overlay/alerts/index.html');
+wireOverlayLink('btn-copy-stats-link', 'stats-link', '/overlay/stats/index.html');

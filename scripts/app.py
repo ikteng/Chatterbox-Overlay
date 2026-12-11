@@ -13,7 +13,7 @@ import settings
 import templates
 from adapters.youtube import YouTubeAdapter
 from adapters.twitch import TwitchAdapter
-from url_parse import extract_twitch_channel, extract_youtube_id
+from url_parse import extract_twitch_channel, extract_youtube_channel, extract_youtube_id
 
 PORT = int(os.environ.get("PORT", 4848))
 
@@ -131,6 +131,10 @@ async def start_adapter(platform, url):
     def on_status(status, text):
         if adapters.get(platform) is adapter:
             set_source_status(platform, status, text)
+            # A followed YouTube channel just went live (or stopped): refresh
+            # stream info now rather than at the next 30-second check.
+            if status in ("connected", "waiting") and platform in meta_wakers:
+                meta_wakers[platform].set()
 
     adapter = adapter_class(url, on_message, on_status, on_event)
     adapters[platform] = adapter
@@ -173,8 +177,8 @@ async def handle_connect(request):
         return web.json_response({"error": "Choose Twitch or YouTube and enter a stream address."}, status=400)
     if platform == "twitch" and not extract_twitch_channel(url):
         return web.json_response({"error": "Enter a Twitch channel name or channel URL."}, status=400)
-    if platform == "youtube" and not extract_youtube_id(url):
-        return web.json_response({"error": "Enter a YouTube live video URL or its 11-character video ID."}, status=400)
+    if platform == "youtube" and not (extract_youtube_id(url) or extract_youtube_channel(url)):
+        return web.json_response({"error": "Enter a YouTube channel (@handle or channel URL) or a live video URL."}, status=400)
     try:
         await start_adapter(platform, url)
         return web.json_response({"ok": True})

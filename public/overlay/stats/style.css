@@ -1,0 +1,45 @@
+:root {
+  --stats-font: "Segoe UI", system-ui, sans-serif;
+  --stats-size: 28px;
+  --stats-color: #ffffff;
+  --stats-muted: rgba(255, 255, 255, 0.78);
+  --stats-shadow: 0 2px 4px rgba(0, 0, 0, 0.85), 0 0 12px rgba(0, 0, 0, 0.45);
+  --stats-gap: 10px;
+  --stats-youtube: #ff4e45;
+  --stats-twitch: #a970ff;
+  --stats-live: #ff4e45;
+}
+
+html, body { margin: 0; background: transparent; overflow: hidden; }
+
+.stats {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--stats-gap);
+  padding: 8px;
+  font-family: var(--stats-font);
+  font-size: var(--stats-size);
+  color: var(--stats-color);
+  text-shadow: var(--stats-shadow);
+}
+
+.stat { display: grid; grid-template-columns: auto 1fr; column-gap: 0.4em; align-items: center; }
+
+.stat-icon { width: 1.05em; height: 1.05em; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.7)); }
+.stat[data-platform="youtube"] .stat-icon { color: var(--stats-youtube); }
+.stat[data-platform="twitch"] .stat-icon { color: var(--stats-twitch); }
+.stat[data-platform="total"] .stat-icon { color: var(--stats-live); }
+
+.stat-count { font-weight: 700; font-variant-numeric: tabular-nums; }
+.stat-label { font-weight: 500; color: var(--stats-muted); font-size: 0.7em; margin-left: 0.3em; }
+
+.stat-title {
+  grid-column: 2;
+  max-width: 28em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.55em;
+  color: var(--stats-muted);
+}

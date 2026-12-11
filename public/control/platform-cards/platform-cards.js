@@ -3,6 +3,7 @@ const statusLabels = {
   connected: 'Connected',
   connecting: 'Connecting',
   reconnecting: 'Reconnecting',
+  waiting: 'Waiting for stream',
   error: 'Needs attention',
   stopped: 'Disconnected',
 };
@@ -73,7 +74,7 @@ function setSourceError(source, message) {
 function renderSourceButtons(source) {
   source.connect.disabled = Boolean(source.pendingAction) || ['connecting', 'reconnecting'].includes(source.status);
   source.stop.disabled = Boolean(source.pendingAction) || !source.active;
-  source.connect.textContent = source.pendingAction === 'Connecting…' ? source.pendingAction : source.status === 'connected' ? 'Reconnect' : 'Connect';
+  source.connect.textContent = source.pendingAction === 'Connecting…' ? source.pendingAction : ['connected', 'waiting'].includes(source.status) ? 'Reconnect' : 'Connect';
   source.stop.querySelector('.btn-label').textContent = source.pendingAction === 'Disconnecting…' ? source.pendingAction : 'Disconnect';
 }
 

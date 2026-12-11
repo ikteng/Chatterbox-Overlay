@@ -9,6 +9,10 @@ Free, local, unified chat overlay for YouTube and Twitch live streams — no API
 
 Both platforms also surface non-text chat events — Twitch subs/resubs/gift subs/raids (`USERNOTICE`), YouTube memberships/Super Stickers/gift memberships — as a distinct event stream alongside regular chat messages.
 
+With a channel address (`@handle` or a channel URL), Chatterbox checks the channel's `/live` page every minute, joins the chat when a stream starts, and waits for the next stream when it ends.
+
+While the chat overlay or the stream info overlay is open, Chatterbox also reads live status, viewer count and title every 30 seconds: from the request YouTube's watch page uses to refresh "watching now", and from Twitch's public web API. Neither needs a login.
+
 Both normalize chat and events and send them over a local WebSocket to the control panel and the transparent OBS browser sources.
 
 Chatterbox includes a plain default chat overlay and alert box. You can also import ZIP templates and standalone CSS files to control their appearance and layout.
@@ -33,8 +37,8 @@ The packaged app (`dist/ChatterboxOverlay.exe`) opens its own native window via 
 
 ## Control panel
 
-- **Overview** shows incoming chat and stream events, connection status, and both OBS URLs. Filter the feed by platform or clear the view locally.
-- **Connections** accepts a Twitch channel name or URL and a YouTube live video URL or ID. The panel remembers the last submitted source in the current browser.
+- **Overview** shows incoming chat and stream events, connection status, and the OBS URLs. Filter the feed by platform or clear the view locally.
+- **Connections** accepts a Twitch channel name or URL and a YouTube channel (`@handle` or channel URL) or live video URL or ID. A channel stays connected between streams. The panel remembers the last submitted source in the current browser.
 - **Chat overlay** includes the default and imported templates, an automatic sample feed, and message limits and timing.
 - **Alerts** includes automatic silent samples, a manual sound test, and duration and sound controls.
 - **Filters** supports blocked words and usernames plus TXT import and export.
@@ -65,7 +69,9 @@ Select the imported template to try it in the preview, then click **Save setting
 
 1. Open **Chat overlay**, select a template, and click **Save settings**.
 2. In **Overview**, go to **Add to OBS** and copy the **Chat overlay** URL.
-3. In OBS, add a **Browser Source** and paste the URL. Repeat with the **Alert box** URL if you want stream alerts.
+3. In OBS, add a **Browser Source** and paste the URL. Repeat with the **Alert box** URL if you want stream alerts, and the **Stream info** URL for a live viewer count.
+
+The stream info overlay shows nothing while no connected platform is live. Add `?total=1` for one combined count, `?title=1` to show stream titles, `?platform=youtube` or `?platform=twitch` for one platform, or `?preview=1` to see sample numbers while styling it.
 
 The chat URL follows the selected template when you save it. URLs for previously bundled styles open the default chat.
 
@@ -82,4 +88,5 @@ Chat text is passed through as-is (UTF-8), so Chinese, English, and any mixed-la
 ## Notes / limitations
 
 - This has to stay running locally (dev mode or the packaged .exe) while you stream — it's not a hosted service.
-- YouTube relies on scraping a public page/endpoint; if YouTube changes its site structure, the adapter may need updating.
+- YouTube relies on scraping a public page/endpoint; if YouTube changes its site structure, the adapter may need updating. Twitch viewer counts come from Twitch's unofficial public web API, which can also change.
+- YouTube like counts are not available without loading the full watch page, so they are not shown.
