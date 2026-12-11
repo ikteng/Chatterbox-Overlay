@@ -82,13 +82,47 @@ function scheduleActivity() {
 function queueFeedEntry(item, isEvent) {
   if (pendingEntries.length === maxFeedEntries) pendingEntries.shift();
   pendingEntries.push([item, isEvent]);
+  if (!feedVisible && !isEvent) setUnread(unread + 1);
   scheduleActivity();
 }
 
-watchPanel(feed, (visible) => {
-  feedVisible = visible;
-  scheduleActivity();
+// The live chat floats at the bottom right of every page. Closed, it only
+// counts what arrived; rows are built once it is opened.
+const dockPanel = document.getElementById('chat-dock-panel');
+const dockToggle = document.getElementById('chat-dock-toggle');
+const dockUnread = document.getElementById('chat-dock-unread');
+const DOCK_KEY = 'chatterbox.chatDockOpen';
+let unread = 0;
+
+function setUnread(count) {
+  unread = count;
+  dockUnread.hidden = !count;
+  dockUnread.textContent = count > 99 ? '99+' : String(count);
+}
+
+function setDockOpen(open) {
+  feedVisible = open;
+  dockPanel.hidden = !open;
+  dockToggle.setAttribute('aria-expanded', String(open));
+  const label = open ? 'Hide live chat' : 'Show live chat';
+  dockToggle.title = label;
+  dockToggle.querySelector('.sr-only').textContent = label;
+  try { localStorage.setItem(DOCK_KEY, open ? '1' : '0'); } catch {}
+  if (open) {
+    setUnread(0);
+    feedScroll.scrollTop = feedScroll.scrollHeight;
+    scheduleActivity();
+  }
+}
+
+dockToggle.addEventListener('click', () => setDockOpen(dockPanel.hidden));
+document.getElementById('chat-dock-close').addEventListener('click', () => {
+  setDockOpen(false);
+  dockToggle.focus();
 });
+let dockStored = null;
+try { dockStored = localStorage.getItem(DOCK_KEY); } catch {}
+setDockOpen(dockStored !== '0');
 document.addEventListener('visibilitychange', scheduleActivity);
 
 feedFilter.addEventListener('change', () => {

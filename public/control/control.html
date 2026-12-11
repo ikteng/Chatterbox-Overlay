@@ -48,15 +48,7 @@
           <p class="source-error" role="status" hidden></p>
         </form>
           </div>
-          <div class="overview-grid">
-            <section class="panel monitor">
-              <div class="panel-heading"><div><h2>Live chat</h2><p>Incoming messages and stream events</p></div><button class="secondary" id="clear-feed" type="button" disabled>Clear view</button></div>
-              <div class="feed-tools"><label class="sr-only" for="feed-filter">Filter activity by platform</label><select id="feed-filter"><option value="all">All platforms</option><option value="twitch">Twitch</option><option value="youtube">YouTube</option></select></div>
-              <div class="feed-scroll" id="feed-scroll">
-                <div class="feed-empty" id="feed-empty"><span class="feature-icon"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l1.8-3.3A8.5 8.5 0 1 1 21 11.5zM8 12h.01m4 0h.01m4 0h.01"/></svg></span><strong>Waiting for chat</strong><p>Connect a stream to see messages here.</p></div>
-                <ol id="live-feed" aria-label="Recent stream activity"></ol>
-              </div>
-            </section>
+          <div class="overview-grid single">
             <section class="panel obs-panel" id="obs" tabindex="-1">
             <div class="panel-heading"><div><h2>Add to OBS</h2><p>In OBS, add a Browser Source and paste the URL. Use a separate source for each overlay.</p></div></div>
             <div class="obs-grid"><div class="obs-source"><span class="feature-icon"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18v13H3zm5 17h8m-4-4v4"/></svg></span><div class="obs-source-info"><strong>Chat overlay</strong><a id="overlay-link" target="_blank" rel="noopener"></a></div><button type="button" class="btn-copy secondary" id="btn-copy-link"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 8h12v12H8zM4 16V4h12"/></svg><span class="btn-label">Copy URL</span></button></div><div class="obs-source"><span class="feature-icon"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 8-3 8h18s-3-1-3-8m-8 12a2 2 0 0 0 4 0"/></svg></span><div class="obs-source-info"><strong>Alert box</strong><a id="alert-link" target="_blank" rel="noopener"></a></div><button type="button" class="btn-copy secondary" id="btn-copy-alert-link"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 8h12v12H8zM4 16V4h12"/></svg><span class="btn-label">Copy URL</span></button></div><div class="obs-source"><span class="feature-icon"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zm10 3a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/></svg></span><div class="obs-source-info"><strong>Stream info</strong><a id="stats-link" target="_blank" rel="noopener"></a></div><button type="button" class="btn-copy secondary" id="btn-copy-stats-link"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 8h12v12H8zM4 16V4h12"/></svg><span class="btn-label">Copy URL</span></button></div></div>
@@ -183,6 +175,17 @@
           </form>
         </section>
       </main>
+      <div class="chat-dock" id="chat-dock">
+        <section class="panel monitor chat-dock-panel" id="chat-dock-panel" aria-label="Live chat" hidden>
+          <div class="panel-heading"><div><h2>Live chat</h2><p>Incoming messages and stream events</p></div><div class="row"><button class="secondary" id="clear-feed" type="button" disabled>Clear</button><button class="secondary icon-button" id="chat-dock-close" type="button" aria-label="Hide live chat" title="Hide live chat"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button></div></div>
+          <div class="feed-tools"><label class="sr-only" for="feed-filter">Filter activity by platform</label><select id="feed-filter"><option value="all">All platforms</option><option value="twitch">Twitch</option><option value="youtube">YouTube</option></select></div>
+          <div class="feed-scroll" id="feed-scroll">
+            <div class="feed-empty" id="feed-empty"><span class="feature-icon"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l1.8-3.3A8.5 8.5 0 1 1 21 11.5zM8 12h.01m4 0h.01m4 0h.01"/></svg></span><strong>Waiting for chat</strong><p>Connect a stream to see messages here.</p></div>
+            <ol id="live-feed" aria-label="Recent stream activity"></ol>
+          </div>
+        </section>
+        <button type="button" class="chat-dock-toggle" id="chat-dock-toggle" aria-controls="chat-dock-panel" aria-expanded="false" title="Show live chat"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l1.8-3.3A8.5 8.5 0 1 1 21 11.5zM8 12h.01m4 0h.01m4 0h.01"/></svg><span class="sr-only">Show live chat</span><span class="chat-dock-unread" id="chat-dock-unread" hidden></span></button>
+      </div>
     </div>
   </div>
   <script src="control-helpers.js"></script>

@@ -45,7 +45,7 @@ The packaged app (`dist/ChatterboxOverlay.exe`) opens its own native window via 
 - **Stream info** chooses which platforms to show, whether to combine them into one, and which items to show: viewers, title, uptime, category, Twitch followers, messages and chatters this stream, messages per minute, and the latest Super Chat or Bits, member and raid. Each item has its own Copy URL, so it can be placed as a separate OBS source.
 - **Filters** supports blocked words and usernames plus TXT import and export.
 
-Changes apply to OBS as soon as you make them: checkboxes and template picks at once, typed values after a short pause. "Applied to OBS" appears in the top bar, and the template OBS is showing is marked **Live in OBS**. Chat overlay, Alerts and Stream info each have their OBS URL at the top of the page. Settings persist across app restarts.
+The live chat floats at the bottom right of every page; click the chat button to hide or show it. Changes apply to OBS as soon as you make them: checkboxes and template picks at once, typed values after a short pause. "Applied to OBS" appears in the top bar, and the template OBS is showing is marked **Live in OBS**. Chat overlay, Alerts and Stream info each have their OBS URL at the top of the page. Settings persist across app restarts.
 
 ## Custom templates
 
