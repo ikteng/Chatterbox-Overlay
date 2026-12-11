@@ -4,6 +4,7 @@ import os
 import sys
 import threading
 
+import aiohttp
 from aiohttp import web, WSMsgType
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -29,14 +30,24 @@ ADAPTER_CLASSES = {
 }
 
 WS_MESSAGES = {
-    "chat": {"chat", "event", "settings"},
+    "chat": {"chat", "event", "settings", "meta"},
     "alerts": {"event", "settings"},
     "template": {"settings"},
+    # For any other overlay page that only needs viewer count and title.
+    "meta": {"meta"},
 }
 ws_clients = {}
 adapters = {}
 message_counts = {}
 source_statuses = {}
+
+# Stream info (live, viewers, title) per platform, refreshed only while an
+# overlay that asked for "meta" is open.
+META_INTERVAL = 30
+stream_meta = {}
+meta_wakers = {}
+# Per-viewer comment counts for this connection: platform -> {viewer: (count, last ms)}.
+viewer_stats = {}
 
 
 def broadcast(msg_type, payload):
@@ -49,6 +60,51 @@ def broadcast(msg_type, payload):
         asyncio.ensure_future(asyncio.gather(*(ws.send_str(data) for ws in targets), return_exceptions=True))
 
 
+def wants_meta():
+    # The control panel receives everything (messages is None) but does not
+    # show stream info, so it alone does not keep the poll running.
+    return any(not ws.closed and messages and "meta" in messages for ws, messages in ws_clients.items())
+
+
+def wake_meta_polls():
+    for waker in meta_wakers.values():
+        waker.set()
+
+
+def note_viewer(platform, message):
+    viewers = viewer_stats.setdefault(platform, {})
+    key = message.get("authorId") or message.get("author")
+    count, last = viewers.get(key, (0, None))
+    now = message.get("timestamp") or 0
+    viewers[key] = (count + 1, now)
+    return {
+        "no": message_counts[platform],
+        "count": count + 1,
+        "interval": now - last if last else None,
+    }
+
+
+async def poll_meta(platform, adapter):
+    waker = meta_wakers[platform] = asyncio.Event()
+    async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=10)) as session:
+        while adapters.get(platform) is adapter:
+            if wants_meta():
+                try:
+                    meta = await adapter.fetch_meta(session)
+                except Exception:
+                    meta = None
+                if meta is not None and adapters.get(platform) is adapter and meta != stream_meta.get(platform):
+                    stream_meta[platform] = meta
+                    broadcast("meta", {"platform": platform, "meta": meta})
+            try:
+                await asyncio.wait_for(waker.wait(), META_INTERVAL)
+            except asyncio.TimeoutError:
+                pass
+            waker.clear()
+    if meta_wakers.get(platform) is waker:
+        del meta_wakers[platform]
+
+
 async def start_adapter(platform, url):
     await stop_adapter(platform)
     adapter_class = ADAPTER_CLASSES.get(platform)
@@ -56,11 +112,13 @@ async def start_adapter(platform, url):
         raise ValueError(f"Unknown platform: {platform}")
 
     message_counts[platform] = 0
+    viewer_stats[platform] = {}
 
     def on_message(message):
         if adapters.get(platform) is not adapter:
             return
         message_counts[platform] = message_counts.get(platform, 0) + 1
+        message["stats"] = note_viewer(platform, message)
         if settings.is_blocked(message):
             return
         broadcast("chat", {"message": message, "count": message_counts[platform]})
@@ -79,6 +137,8 @@ async def start_adapter(platform, url):
     set_source_status(platform, "connecting", "Connecting…")
     try:
         await adapter.start()
+        if adapters.get(platform) is adapter:
+            asyncio.ensure_future(poll_meta(platform, adapter))
     except Exception:
         if adapters.get(platform) is adapter:
             await stop_adapter(platform)
@@ -96,6 +156,12 @@ async def stop_adapter(platform):
     if adapter:
         adapter.stop()
         message_counts.pop(platform, None)
+        viewer_stats.pop(platform, None)
+        waker = meta_wakers.get(platform)
+        if waker:
+            waker.set()
+        if stream_meta.pop(platform, None) is not None:
+            broadcast("meta", {"platform": platform, "meta": None})
         set_source_status(platform, "stopped", "Disconnected")
 
 
@@ -227,9 +293,16 @@ async def handle_ws(request):
             current = settings.get()
             if view == "template":
                 await ws.send_json({"type": "settings", "overlay": {"templateId": current["overlay"]["templateId"]}})
+            elif view == "meta":
+                pass
             else:
                 key = "alerts" if view == "alerts" else "overlay"
                 await ws.send_json({"type": "settings", key: current[key]})
+            if "meta" in WS_MESSAGES[view]:
+                for platform, meta in stream_meta.items():
+                    await ws.send_json({"type": "meta", "platform": platform, "meta": meta})
+                if any(platform not in stream_meta for platform in adapters):
+                    wake_meta_polls()
         elif view == "control":
             await ws.send_json({
                 "type": "sources",

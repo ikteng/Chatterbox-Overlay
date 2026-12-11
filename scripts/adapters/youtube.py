@@ -123,7 +123,12 @@ def extract_author(renderer):
             # Channel membership badges are the only ones with a custom image.
             roles["isMember"] = True
         badges.append({"label": r.get("tooltip") or "", "url": custom[-1]["url"] if custom else None})
-    return {"avatar": thumbs[-1]["url"] if thumbs else None, "badges": badges, **roles}
+    return {
+        "authorId": renderer.get("authorExternalChannelId"),
+        "avatar": thumbs[-1]["url"] if thumbs else None,
+        "badges": badges,
+        **roles,
+    }
 
 
 def parse_actions(actions, seen):
@@ -276,6 +281,26 @@ def parse_event_item(item, seen):
     return None
 
 
+def parse_updated_metadata(data):
+    """Viewer count and title from youtubei/v1/updated_metadata, the request
+    the YouTube watch page itself repeats to refresh "N watching now"."""
+    meta = {"live": False, "viewers": None, "title": None}
+    for action in (data or {}).get("actions") or []:
+        viewership = action.get("updateViewershipAction")
+        if viewership:
+            counter = (viewership.get("viewCount") or {}).get("videoViewCountRenderer") or {}
+            meta["live"] = bool(counter.get("isLive"))
+            if meta["live"]:
+                try:
+                    meta["viewers"] = int(counter.get("originalViewCount"))
+                except (TypeError, ValueError):
+                    pass
+        title = action.get("updateTitleAction")
+        if title:
+            meta["title"] = "".join(r.get("text", "") for r in (title.get("title") or {}).get("runs") or []) or None
+    return meta
+
+
 class RecentChatIds:
     def __init__(self, limit=4096):
         self.limit = limit
@@ -390,6 +415,19 @@ class YouTubeAdapter:
                 except Exception as err:
                     self.on_status("error", f"YouTube poll error: {err}")
                     await asyncio.sleep(3)
+
+    async def fetch_meta(self, session):
+        if not self.api_key:
+            return None
+        async with session.post(
+            f"https://www.youtube.com/youtubei/v1/updated_metadata?key={self.api_key}",
+            headers={"Content-Type": "application/json", "User-Agent": UA},
+            json={
+                "context": {"client": {"clientName": "WEB", "clientVersion": self.client_version, "hl": "en"}},
+                "videoId": self.video_id,
+            },
+        ) as res:
+            return parse_updated_metadata(await res.json())
 
     def stop(self):
         self.running = False

@@ -10,6 +10,12 @@ from url_parse import extract_twitch_channel
 _PRIVMSG_RE = re.compile(r"^:(\S+) PRIVMSG #\S+ :(.*)$")
 _USERNOTICE_RE = re.compile(r"^:(\S+) USERNOTICE #\S+(?: :(.*))?$")
 
+# Twitch's own website calls this GraphQL endpoint anonymously with this
+# public client ID; it is how viewer count and title are read without a login.
+_GQL_URL = "https://gql.twitch.tv/gql"
+_GQL_CLIENT_ID = "kimne78kx3ncx6brgo4mv6wki5h1ko"
+_META_QUERY = "query($login:String!){user(login:$login){stream{viewersCount} broadcastSettings{title}}}"
+
 _SUB_EVENTS = {"sub", "resub", "subgift", "submysterygift", "giftpaidupgrade", "anongiftpaidupgrade"}
 
 
@@ -93,6 +99,7 @@ def parse_irc_line(line):
         return {
             "type": "message",
             "author": tags.get("display-name") or nick,
+            "authorId": tags.get("user-id") or None,
             "message": message,
             "messageParts": parse_emotes_tag(tags.get("emotes"), message),
             "color": tags.get("color") or None,
@@ -116,6 +123,7 @@ def parse_irc_line(line):
             "eventType": msg_id,
             "id": tags.get("id") or f"{time.time()}-{random.random()}",
             "author": author,
+            "authorId": tags.get("user-id") or None,
             "message": message,
             "messageParts": parse_emotes_tag(tags.get("emotes"), message) if message else [],
             "color": tags.get("color") or None,
@@ -231,6 +239,23 @@ class TwitchAdapter:
                         elif parsed["type"] == "event" and self.on_event:
                             self.on_event(payload)
         self.ws = None
+
+    async def fetch_meta(self, session):
+        async with session.post(
+            _GQL_URL,
+            headers={"Client-Id": _GQL_CLIENT_ID},
+            json={"query": _META_QUERY, "variables": {"login": self.channel}},
+        ) as res:
+            data = await res.json()
+        user = (data.get("data") or {}).get("user")
+        if not user:
+            return None
+        stream = user.get("stream")
+        return {
+            "live": stream is not None,
+            "viewers": stream.get("viewersCount") if stream else None,
+            "title": (user.get("broadcastSettings") or {}).get("title") or None,
+        }
 
     def stop(self):
         self.running = False

@@ -117,12 +117,27 @@ copy the folder straight into `templates/`.
 The template's `<script src="../__origin/js/onesdk.js">` is served by
 Chatterbox's OneSDK shim, which feeds it YouTube and Twitch chat from this
 app. Supported: `OneSDK.setup`, `ready`, `connect`, `subscribe` for
-`comments`, `config` and `deleted`, `getCommentStyle`, `usePermission`,
-`PERM` and `sortByTimestamp`. Comments use OneComme's shape (`service`,
+`comments`, `config`, `deleted` and `meta`, `getCommentStyle`,
+`usePermission`, `PERM` and `sortByTimestamp`. Comments use OneComme's shape (`service`,
 `data.name`, `data.comment` as HTML, `data.profileImage`, `data.badges`,
 `data.isOwner`/`isModerator`/`isMember`/`isFirstTime`, `data.paidText`,
 `data.membership`, `data.hasGift`, `data.colors`). Chatterbox also
 attaches the original message as `comment.chatterbox`.
+
+`comment.meta` counts this viewer since the platform was connected:
+`no` (the comment's number in the stream), `tc` (how many comments this
+viewer has sent) and `interval` (ms since their previous comment, `0` for
+the first). Subscribing to `meta` gives stream info per platform, refreshed
+every 30 seconds while an overlay is open:
+`{ youtube: { live, viewers, title }, twitch: { live, viewers, title } }`.
+These names follow Chatterbox, not necessarily OneComme's own `meta` event.
+
+### Stream info for other overlays
+
+Any page can open `ws://localhost:4848/ws?view=meta` to receive only
+`{ "type": "meta", "platform": "youtube", "meta": { "live": true, "viewers": 5851, "title": "…" } }`
+messages. `meta` is `null` when that platform is disconnected. Stream info
+is fetched only while such a page or the chat overlay is open.
 
 The shim does not provide any other `__origin/` file that OneComme ships
 (its bundled Vue build, preset CSS and so on). A template that depends on

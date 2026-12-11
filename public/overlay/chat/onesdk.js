@@ -14,9 +14,15 @@
 // 'config', 'meta', 'deleted'), getCommentStyle, usePermission, PERM,
 // sortByTimestamp, plus Chatterbox extras on OneSDK.chatterbox.
 //
+// comment.meta holds this viewer's numbers for the current connection:
+// { no, tc, interval } = the comment's number in the stream, how many
+// comments this viewer has sent, and ms since their previous one.
+// The 'meta' action receives stream info per platform:
+// { youtube: { live, viewers, title }, twitch: { ... } }.
+//
 // Preview mode (?preview=1, used by the control panel's preview iframe) has no
 // WebSocket; the panel pushes sample data in via window.previewMessage /
-// window.previewEvent / window.applyPreviewConfig, which work for any template
+// window.previewEvent / window.previewMeta / window.applyPreviewConfig, which work for any template
 // that uses this shim.
 (function () {
   'use strict';
@@ -30,6 +36,7 @@
   var comments = [];          // OneComme-shaped comment objects, oldest first
   var expiryTimers = new Map();
   var subscribers = {};       // action -> [callback]
+  var streamMeta = {};        // platform -> { live, viewers, title }
   var connected = false;
   var readyResolve;
   var readyPromise = new Promise(function (r) { readyResolve = r; });
@@ -119,7 +126,11 @@
       url: '',
       color: { r: 255, g: 255, b: 255 },
       data: data,
-      meta: {},
+      meta: item.stats ? {
+        no: item.stats.no,
+        tc: item.stats.count,
+        interval: item.stats.interval || 0,
+      } : {},
       // Untouched original so Chatterbox's own renderer can use richer fields.
       chatterbox: item,
     };
@@ -200,6 +211,12 @@
     }
   }
 
+  function applyMeta(platform, meta) {
+    if (meta) streamMeta[platform] = meta;
+    else delete streamMeta[platform];
+    emit('meta', Object.assign({}, streamMeta));
+  }
+
   function applyConfig(overlay) {
     cfg = Object.assign({}, cfg, overlay || {});
     var removed = trim();
@@ -224,6 +241,7 @@
       if (data.type === 'chat') push(messageToComment(data.message));
       else if (data.type === 'event') push(eventToComment(data.event));
       else if (data.type === 'settings') applyConfig(data.overlay);
+      else if (data.type === 'meta') applyMeta(data.platform, data.meta);
     };
     ws.onclose = function () { setTimeout(openSocket, 2000); };
   }
@@ -233,6 +251,7 @@
   if (isPreview) {
     window.previewMessage = function (msg) { push(messageToComment(msg)); };
     window.previewEvent = function (evt) { push(eventToComment(evt)); };
+    window.previewMeta = applyMeta;
   }
 
   var settingsLoaded = isPreview ? Promise.resolve(applyConfig({})) : loadSettings();
@@ -271,6 +290,7 @@
         if (!isPreview) openSocket();
         emit('config', Object.assign({}, cfg));
         emitComments(comments.slice());
+        if (Object.keys(streamMeta).length) emit('meta', Object.assign({}, streamMeta));
       });
     },
     subscribe: function (opts) {
@@ -296,6 +316,7 @@
     // Non-OneComme extras for Chatterbox-aware templates.
     chatterbox: {
       getConfig: function () { return Object.assign({}, cfg); },
+      getMeta: function () { return Object.assign({}, streamMeta); },
       isPreview: isPreview,
     },
   };
