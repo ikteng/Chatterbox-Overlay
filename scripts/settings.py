@@ -28,14 +28,20 @@ DEFAULT_SETTINGS = {
         "chatMilestone": 0,
         "viewerMilestone": 0,
     },
-    # Stream info overlay; its URL options (?platform=, ?total=, ?title=) override these.
+    # Stream info overlay. URL options override these per OBS source:
+    # ?platform=, ?total=, ?<item>=1/0, and ?only=<item> for a single item.
     "stats": {
         "platform": "all",
         "total": False,
-        "title": False,
+        "show": {"viewers": True},
     },
 }
 STATS_PLATFORMS = {"all", "youtube", "twitch"}
+STATS_ITEMS = (
+    "viewers", "title", "uptime", "category", "followers",
+    "messages", "chatters", "perMinute",
+    "latestPaid", "latestMember", "latestRaid",
+)
 
 ALERT_EVENT_TYPES = {
     "sub", "resub", "subgift", "submysterygift", "giftpaidupgrade", "anongiftpaidupgrade",
@@ -106,10 +112,11 @@ def sanitize_stats(s):
     s = s or {}
     base = DEFAULT_SETTINGS["stats"]
     platform = s.get("platform")
+    shown = s.get("show") if isinstance(s.get("show"), dict) else {**base["show"], "title": bool(s.get("title"))}
     return {
         "platform": platform if platform in STATS_PLATFORMS else base["platform"],
         "total": bool(s.get("total", base["total"])),
-        "title": bool(s.get("title", base["title"])),
+        "show": {item: bool(shown.get(item)) for item in STATS_ITEMS},
     }
 
 
@@ -117,7 +124,11 @@ def _merge_settings(source, base_ngwords, base_ngusers, base_overlay, base_alert
     source = source or {}
     overlay = {**base_overlay, **(source.get("overlay") or {})}
     alerts = {**base_alerts, **(source.get("alerts") or {})}
-    stats = {**base_stats, **(source.get("stats") or {})}
+    stats_source = source.get("stats") or {}
+    stats = {**base_stats, **stats_source}
+    if "show" not in stats_source and "title" in stats_source:
+        # Settings saved before items were added had a single "title" switch.
+        stats["show"] = {**(base_stats.get("show") or {}), "title": bool(stats_source["title"])}
     return {
         "ngWords": source.get("ngWords") if isinstance(source.get("ngWords"), list) else base_ngwords,
         "ngUsers": source.get("ngUsers") if isinstance(source.get("ngUsers"), list) else base_ngusers,

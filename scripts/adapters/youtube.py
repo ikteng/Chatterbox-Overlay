@@ -363,6 +363,7 @@ class YouTubeAdapter:
         self.continuation = None
         self._meta = None
         self._meta_continuation = None
+        self._details = None
         self._task = None
 
     @property
@@ -447,6 +448,7 @@ class YouTubeAdapter:
         self.seen = RecentChatIds()
         self._meta = None
         self._meta_continuation = None
+        self._details = None
         try:
             async with aiohttp.ClientSession() as session:
                 async with session.get(
@@ -552,7 +554,29 @@ class YouTubeAdapter:
             return None
         self._meta = parse_updated_metadata(data, self._meta)
         self._meta_continuation = metadata_continuation(data)
-        return self._meta
+        if self._details is None and self._meta.get("live"):
+            self._details = await self._fetch_details(session, video_id)
+        return {**self._meta, **(self._details or {})}
+
+    async def _fetch_details(self, session, video_id):
+        """Start time and category, read once per stream (~20 KB)."""
+        try:
+            async with session.post(
+                f"https://www.youtube.com/youtubei/v1/player?key={self.api_key}",
+                headers={"Content-Type": "application/json", "User-Agent": UA},
+                json={
+                    "context": {"client": {"clientName": "WEB", "clientVersion": self.client_version, "hl": "en"}},
+                    "videoId": video_id,
+                },
+            ) as res:
+                data = await res.json()
+        except Exception:
+            return None  # try again at the next refresh
+        micro = (data.get("microformat") or {}).get("playerMicroformatRenderer") or {}
+        return {
+            "startedAt": (micro.get("liveBroadcastDetails") or {}).get("startTimestamp"),
+            "category": micro.get("category"),
+        }
 
     def stop(self):
         self.running = False

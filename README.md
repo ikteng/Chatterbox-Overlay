@@ -13,7 +13,7 @@ The alert box also shows alerts Chatterbox makes from data it already has, still
 
 With a channel address (`@handle` or a channel URL), Chatterbox checks the channel's mobile `/live` page every minute (reading only its first few KB), joins the chat when a stream starts, and waits for the next stream when it ends.
 
-While the chat overlay or the stream info overlay is open, Chatterbox also reads live status, viewer count and title every 30 seconds: from the request YouTube's watch page uses to refresh "watching now", and from Twitch's public web API. Neither needs a login.
+While the chat overlay or the stream info overlay is open, Chatterbox also reads live status, viewer count and title every 30 seconds: from the request YouTube's watch page uses to refresh "watching now", and from Twitch's public web API. Start time and category are read once per stream, and Twitch also gives the follower count. Neither needs a login. YouTube does not give a subscriber count this way.
 
 Both normalize chat and events and send them over a local WebSocket to the control panel and the transparent OBS browser sources.
 
@@ -42,7 +42,7 @@ The packaged app (`dist/ChatterboxOverlay.exe`) opens its own native window via 
 - **Overview** is everything you need on stream day: connect Twitch (channel name or URL) and YouTube (`@handle`, channel URL, or live video URL or ID), watch incoming chat and events, and copy all three OBS URLs. A YouTube channel stays connected between streams. The panel remembers the last submitted source in the current browser.
 - **Chat overlay** includes the default and imported templates, a preview that shows your live chat when it is coming in (sample messages otherwise), and message limits and timing.
 - **Alerts** includes automatic silent samples, a manual sound test, duration and sound controls, a choice of which alert types to show, and chat and viewer milestones.
-- **Stream info** chooses which platforms the viewer count covers, whether to combine them into one number, and whether to show stream titles, with a live preview.
+- **Stream info** chooses which platforms to show, whether to combine them into one, and which items to show: viewers, title, uptime, category, Twitch followers, messages and chatters this stream, messages per minute, and the latest Super Chat or Bits, member and raid. Each item has its own Copy URL, so it can be placed as a separate OBS source.
 - **Filters** supports blocked words and usernames plus TXT import and export.
 
 Changes apply to OBS as soon as you make them: checkboxes and template picks at once, typed values after a short pause. "Applied to OBS" appears in the top bar, and the template OBS is showing is marked **Live in OBS**. Chat overlay, Alerts and Stream info each have their OBS URL at the top of the page. Settings persist across app restarts.
@@ -73,7 +73,7 @@ Selecting an imported template applies it to the existing OBS alert URL straight
 2. Copy the **OBS browser source** URL at the top of the page (or from **Add to OBS** on **Overview**).
 3. In OBS, add a **Browser Source** and paste the URL. Repeat with the **Alert box** URL if you want stream alerts, and the **Stream info** URL for a live viewer count.
 
-The stream info overlay shows nothing while no connected platform is live. Its options are set on the **Stream info** page; to make one OBS source differ, add `?total=1`/`?total=0`, `?title=1`/`?title=0`, or `?platform=youtube`/`?platform=twitch` to its URL. `?preview=1` shows sample numbers while nothing is live.
+The stream info overlay shows nothing while no connected platform is live. Its options are set on the **Stream info** page; to make one OBS source differ, add `?total=1`/`?total=0`, `?platform=youtube`/`?platform=twitch`, `?<item>=1`/`?<item>=0` (for example `?uptime=0`), or `?only=<item>` to show a single item. Item names: `viewers`, `title`, `uptime`, `category`, `followers`, `messages`, `chatters`, `perMinute`, `latestPaid`, `latestMember`, `latestRaid`. `?preview=1` shows sample numbers while nothing is live.
 
 The chat URL follows the selected template as soon as you pick it. URLs for previously bundled styles open the default chat.
 

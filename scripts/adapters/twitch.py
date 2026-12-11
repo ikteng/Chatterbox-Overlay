@@ -14,7 +14,10 @@ _USERNOTICE_RE = re.compile(r"^:(\S+) USERNOTICE #\S+(?: :(.*))?$")
 # public client ID; it is how viewer count and title are read without a login.
 _GQL_URL = "https://gql.twitch.tv/gql"
 _GQL_CLIENT_ID = "kimne78kx3ncx6brgo4mv6wki5h1ko"
-_META_QUERY = "query($login:String!){user(login:$login){stream{viewersCount} broadcastSettings{title}}}"
+_META_QUERY = (
+    "query($login:String!){user(login:$login){"
+    "stream{viewersCount createdAt game{displayName}} broadcastSettings{title} followers{totalCount}}}"
+)
 
 _SUB_EVENTS = {"sub", "resub", "subgift", "submysterygift", "giftpaidupgrade", "anongiftpaidupgrade"}
 
@@ -255,6 +258,9 @@ class TwitchAdapter:
             "live": stream is not None,
             "viewers": stream.get("viewersCount") if stream else None,
             "title": (user.get("broadcastSettings") or {}).get("title") or None,
+            "startedAt": stream.get("createdAt") if stream else None,
+            "category": ((stream or {}).get("game") or {}).get("displayName"),
+            "followers": (user.get("followers") or {}).get("totalCount"),
         }
 
     def stop(self):

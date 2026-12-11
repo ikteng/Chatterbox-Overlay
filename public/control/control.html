@@ -147,8 +147,24 @@
               <div class="panel-heading"><div><h2>Display</h2><p>Changes show in OBS straight away.</p></div></div>
               <label for="opt-stats-platform">Platforms</label>
               <select id="opt-stats-platform"><option value="all">YouTube and Twitch</option><option value="youtube">YouTube only</option><option value="twitch">Twitch only</option></select>
-              <div class="toggle-row"><label><input type="checkbox" id="opt-stats-total" /> Combine into one number</label><label><input type="checkbox" id="opt-stats-title" /> Show stream titles</label></div>
-              <p class="field-hint">The overlay stays empty while none of your connected streams is live. Viewer counts refresh every 30 seconds.</p>
+              <div class="toggle-row"><label><input type="checkbox" id="opt-stats-total" /> Combine platforms into one</label></div>
+              <div class="stat-items">
+                <h3 class="stat-group">Stream</h3>
+                <div class="stat-item"><label><input type="checkbox" data-stat-item="viewers" /> Viewers</label><button type="button" class="secondary btn-copy-item" data-only="viewers" aria-label="Copy OBS URL for Viewers on its own">Copy URL</button></div>
+                <div class="stat-item"><label><input type="checkbox" data-stat-item="title" /> Stream title</label><button type="button" class="secondary btn-copy-item" data-only="title" aria-label="Copy OBS URL for Stream title on its own">Copy URL</button></div>
+                <div class="stat-item"><label><input type="checkbox" data-stat-item="uptime" /> Uptime <small>How long you have been live</small></label><button type="button" class="secondary btn-copy-item" data-only="uptime" aria-label="Copy OBS URL for Uptime on its own">Copy URL</button></div>
+                <div class="stat-item"><label><input type="checkbox" data-stat-item="category" /> Category <small>Twitch game or YouTube category</small></label><button type="button" class="secondary btn-copy-item" data-only="category" aria-label="Copy OBS URL for Category on its own">Copy URL</button></div>
+                <div class="stat-item"><label><input type="checkbox" data-stat-item="followers" /> Followers <small>Twitch only</small></label><button type="button" class="secondary btn-copy-item" data-only="followers" aria-label="Copy OBS URL for Followers on its own">Copy URL</button></div>
+                <h3 class="stat-group">Chat</h3>
+                <div class="stat-item"><label><input type="checkbox" data-stat-item="messages" /> Messages this stream</label><button type="button" class="secondary btn-copy-item" data-only="messages" aria-label="Copy OBS URL for Messages this stream on its own">Copy URL</button></div>
+                <div class="stat-item"><label><input type="checkbox" data-stat-item="chatters" /> Chatters this stream <small>Different people who chatted</small></label><button type="button" class="secondary btn-copy-item" data-only="chatters" aria-label="Copy OBS URL for Chatters this stream on its own">Copy URL</button></div>
+                <div class="stat-item"><label><input type="checkbox" data-stat-item="perMinute" /> Messages per minute</label><button type="button" class="secondary btn-copy-item" data-only="perMinute" aria-label="Copy OBS URL for Messages per minute on its own">Copy URL</button></div>
+                <h3 class="stat-group">Latest</h3>
+                <div class="stat-item"><label><input type="checkbox" data-stat-item="latestPaid" /> Latest Super Chat or Bits</label><button type="button" class="secondary btn-copy-item" data-only="latestPaid" aria-label="Copy OBS URL for Latest Super Chat or Bits on its own">Copy URL</button></div>
+                <div class="stat-item"><label><input type="checkbox" data-stat-item="latestMember" /> Latest sub or member</label><button type="button" class="secondary btn-copy-item" data-only="latestMember" aria-label="Copy OBS URL for Latest sub or member on its own">Copy URL</button></div>
+                <div class="stat-item"><label><input type="checkbox" data-stat-item="latestRaid" /> Latest raid</label><button type="button" class="secondary btn-copy-item" data-only="latestRaid" aria-label="Copy OBS URL for Latest raid on its own">Copy URL</button></div>
+              </div>
+              <p class="field-hint">Ticked items share the OBS URL at the top. Each row's <strong>Copy URL</strong> gives that item on its own, to place as a separate OBS source. The overlay stays empty while none of your connected streams is live.</p>
             </form>
             <section class="panel preview-panel">
               <div class="panel-heading"><div><h2>Preview</h2><p>Live numbers while you are live, sample numbers otherwise.</p></div></div>

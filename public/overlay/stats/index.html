@@ -7,14 +7,15 @@
 </head>
 <body>
 <!--
-  Live viewer count (and optionally title) for each connected platform.
-  Set these on the control panel's Stream info page. URL options override
-  them for this one source:
-    ?platform=youtube|twitch  show one platform only
-    ?total=1 / ?total=0       one combined viewer count, or one per platform
-    ?title=1 / ?title=0       show or hide each stream's title
+  Stream info: viewers, title, uptime, category, followers, chat activity and
+  the latest Super Chat/member/raid. Choose items on the control panel's
+  Stream info page. URL options override it for this one source:
+    ?platform=youtube|twitch  one platform only
+    ?total=1 / ?total=0       one combined block, or one per platform
+    ?<item>=1 / ?<item>=0     show or hide one item (e.g. ?uptime=1)
+    ?only=<item>              show just that item (e.g. ?only=uptime)
     ?preview=1                sample numbers while nothing is live (for styling)
-  Restyle with the --stats-* variables in style.css.
+  Restyle with the --stats-* variables in style.css; values carry data-item.
 -->
 <div id="stats" class="stats"></div>
 <script src="/shared/ws-client.js"></script>

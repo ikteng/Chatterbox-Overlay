@@ -4,6 +4,7 @@ import os
 import sys
 import threading
 import time
+from collections import deque
 
 import aiohttp
 from aiohttp import web, WSMsgType
@@ -35,7 +36,7 @@ WS_MESSAGES = {
     "alerts": {"event", "alert", "settings"},
     "template": {"settings"},
     # The stream info overlay, or any other page that only needs viewer count and title.
-    "meta": {"meta", "settings"},
+    "meta": {"meta", "settings", "activity"},
 }
 ws_clients = {}
 adapters = {}
@@ -49,6 +50,18 @@ stream_meta = {}
 meta_wakers = {}
 # Per-viewer comment counts for this connection: platform -> {viewer: (count, last ms)}.
 viewer_stats = {}
+# Chat activity for the stream info overlay: message times over the last
+# minute, and the latest supporter, member and raid seen since the app started.
+ACTIVITY_INTERVAL = 2
+recent_messages = deque()
+latest = {}
+last_activity = None
+
+MEMBER_EVENTS = {
+    "sub", "resub", "giftpaidupgrade", "anongiftpaidupgrade", "membership", "giftMembershipRedeemed",
+    "subgift", "submysterygift", "giftMembershipPurchase",
+}
+
 # Highest chat / viewer milestone already announced (viewers: None until a baseline).
 milestones = {"chat": 0, "chatEvery": 0, "viewers": None, "viewersEvery": 0}
 
@@ -115,6 +128,36 @@ def check_viewer_milestone():
                     "author": "", "data": {"count": reached}})
 
 
+def note_latest(kind, item, **extra):
+    latest[kind] = {"author": item.get("author") or "", "platform": item.get("platform") or "", **extra}
+
+
+def activity_snapshot():
+    cutoff = time.time() - 60
+    while recent_messages and recent_messages[0] < cutoff:
+        recent_messages.popleft()
+    return {
+        "messages": sum(message_counts.values()),
+        "chatters": sum(len(viewers) for viewers in viewer_stats.values()),
+        "perMinute": len(recent_messages),
+        "latest": dict(latest),
+    }
+
+
+async def send_activity():
+    # Throttled: chat can arrive many times a second, overlays need a refresh
+    # every couple of seconds, and only while a stream info overlay is open.
+    global last_activity
+    while True:
+        await asyncio.sleep(ACTIVITY_INTERVAL)
+        if not any(not ws.closed and messages and "activity" in messages for ws, messages in ws_clients.items()):
+            continue
+        snapshot = activity_snapshot()
+        if snapshot != last_activity:
+            last_activity = snapshot
+            broadcast("activity", {"activity": snapshot})
+
+
 def wake_meta_polls():
     for waker in meta_wakers.values():
         waker.set()
@@ -169,11 +212,13 @@ async def start_adapter(platform, url):
             return
         message_counts[platform] = message_counts.get(platform, 0) + 1
         message["stats"] = note_viewer(platform, message)
+        recent_messages.append(time.time())
         check_chat_milestone()
         if settings.is_blocked(message):
             return
         broadcast("chat", {"message": message, "count": message_counts[platform]})
         if message.get("isPaid"):
+            note_latest("paid", message, amount=message.get("amount") or "")
             send_alert(alert_from_message(message, "superchat" if platform == "youtube" else "cheer"))
         if message.get("isFirstTime"):
             send_alert(alert_from_message(message, "firstChatter"))
@@ -182,6 +227,14 @@ async def start_adapter(platform, url):
         if adapters.get(platform) is not adapter or settings.is_blocked(event):
             return
         broadcast("event", {"event": event})
+        data = event.get("data") or {}
+        if event.get("eventType") in MEMBER_EVENTS:
+            note_latest("member", event)
+        elif event.get("eventType") == "raid":
+            note_latest("raid", {**event, "author": data.get("raidFromChannel") or event.get("author")},
+                        viewers=data.get("raidViewerCount"))
+        elif event.get("eventType") == "paidSticker":
+            note_latest("paid", event, amount=event.get("amount") or "")
 
     def on_status(status, text):
         if adapters.get(platform) is adapter:
@@ -356,6 +409,7 @@ async def handle_ws(request):
                 await ws.send_json({"type": "settings", "overlay": {"templateId": current["overlay"]["templateId"]}})
             elif view == "meta":
                 await ws.send_json({"type": "settings", "stats": current["stats"]})
+                await ws.send_json({"type": "activity", "activity": activity_snapshot()})
             else:
                 key = "alerts" if view == "alerts" else "overlay"
                 await ws.send_json({"type": "settings", key: current[key]})
@@ -394,8 +448,13 @@ async def handle_control_redirect(request):
     raise web.HTTPFound("/control/control.html")
 
 
+async def start_background_tasks(app):
+    app["activity_task"] = asyncio.ensure_future(send_activity())
+
+
 def create_app():
     app = web.Application(middlewares=[no_cache_middleware])
+    app.on_startup.append(start_background_tasks)
     app.router.add_get("/", handle_control_redirect)
     app.router.add_get("/control.html", handle_control_redirect)
     app.router.add_post("/api/connect", handle_connect)

@@ -108,6 +108,12 @@ main { width: min(100%, 1440px); margin-inline: auto; padding: 29px clamp(18px, 
 .alert-types { border: 0; padding: 0; margin: 16px 0 0; min-width: 0; }
 .alert-types legend { padding: 0; font-weight: 600; }
 .alert-types .toggle-row { margin-block: 8px 12px; font-weight: 400; }
+.stat-items { margin-top: 4px; }
+.stat-group { margin: 14px 0 4px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.stat-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 5px 0; border-bottom: 1px solid var(--border); }
+.stat-item label { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin: 0; font-weight: 500; }
+.stat-item small { flex-basis: 100%; padding-left: 21px; font-size: 11px; }
+.stat-item button { flex: none; font-size: 11px; padding: 4px 9px; }
 .milestone-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 @media (max-width: 560px) { .milestone-grid { grid-template-columns: 1fr; } }
 input[type="range"] { width: 100%; }
