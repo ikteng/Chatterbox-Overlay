@@ -9,6 +9,8 @@ Free, local, unified chat overlay for YouTube and Twitch live streams — no API
 
 Both platforms also surface non-text chat events — Twitch subs/resubs/gift subs/raids (`USERNOTICE`), YouTube memberships/Super Stickers/gift memberships — as a distinct event stream alongside regular chat messages.
 
+The alert box also shows alerts Chatterbox makes from data it already has, still without a login: Super Chats and Bits, Twitch first-time chatters (Twitch's own "first message in this channel" flag), and optional milestones every N chat messages or N viewers across platforms. Milestones are off by default. A viewer milestone only fires on a new high, and the count at connect time is a starting point rather than an alert. Follower and YouTube subscriber alerts are not possible without a login.
+
 With a channel address (`@handle` or a channel URL), Chatterbox checks the channel's mobile `/live` page every minute (reading only its first few KB), joins the chat when a stream starts, and waits for the next stream when it ends.
 
 While the chat overlay or the stream info overlay is open, Chatterbox also reads live status, viewer count and title every 30 seconds: from the request YouTube's watch page uses to refresh "watching now", and from Twitch's public web API. Neither needs a login.
@@ -40,7 +42,7 @@ The packaged app (`dist/ChatterboxOverlay.exe`) opens its own native window via 
 - **Overview** shows incoming chat and stream events, connection status, and the OBS URLs. Filter the feed by platform or clear the view locally.
 - **Connections** accepts a Twitch channel name or URL and a YouTube channel (`@handle` or channel URL) or live video URL or ID. A channel stays connected between streams. The panel remembers the last submitted source in the current browser.
 - **Chat overlay** includes the default and imported templates, an automatic sample feed, and message limits and timing.
-- **Alerts** includes automatic silent samples, a manual sound test, and duration and sound controls.
+- **Alerts** includes automatic silent samples, a manual sound test, duration and sound controls, a choice of which alert types to show, and chat and viewer milestones.
 - **Filters** supports blocked words and usernames plus TXT import and export.
 
 Use **Save settings** on each editor to apply its changes. Saved settings persist across app restarts.
@@ -61,7 +63,7 @@ Use **Delete** below an imported template to remove it. If it is active in OBS, 
 
 ### Alert templates
 
-In **Alerts**, drop a standalone CSS file or a ZIP with `style.css` and any supporting assets. The CSS styles Chatterbox's alert box, including `.alert-card`, `.alert-icon`, `.alert-title`, `.alert-main`, and `.alert-sub`. A ZIP can include an optional `manifest.json` with a display name.
+In **Alerts**, drop a standalone CSS file or a ZIP with `style.css` and any supporting assets. The CSS styles Chatterbox's alert box, including `.alert-card`, `.alert-icon`, `.alert-title`, `.alert-main`, and `.alert-sub`. Each `.alert-card` has `data-type` (for example `superchat`, `raid` or `viewerMilestone`) and `data-platform`, so a template can style alert types differently. A ZIP can include an optional `manifest.json` with a display name.
 
 Select the imported template to try it in the preview, then click **Save settings** to apply it to the existing OBS alert URL. Deleting an active alert template switches to **Default alerts**.
 

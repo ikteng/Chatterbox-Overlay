@@ -117,6 +117,11 @@ main { width: min(100%, 1440px); margin-inline: auto; padding: 29px clamp(18px, 
 .preview-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .toggle-row { margin-block: 15px 10px; display: flex; gap: 12px; flex-wrap: wrap; }
 .toggle-row label { display: flex; gap: 5px; align-items: center; margin: 0; }
+.alert-types { border: 0; padding: 0; margin: 16px 0 0; min-width: 0; }
+.alert-types legend { padding: 0; font-weight: 600; }
+.alert-types .toggle-row { margin-block: 8px 12px; font-weight: 400; }
+.milestone-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 560px) { .milestone-grid { grid-template-columns: 1fr; } }
 input[type="range"] { width: 100%; }
 .filter-title { font-size: 16px; }
 .field-hint { font-size: 12px; margin-bottom: 8px; }

@@ -24,13 +24,19 @@ DEFAULT_SETTINGS = {
         "duration": 6000,
         "sound": True,
         "volume": 0.5,
+        # Alert every N chat messages / N viewers this stream; 0 = off.
+        "chatMilestone": 0,
+        "viewerMilestone": 0,
     },
 }
 
 ALERT_EVENT_TYPES = {
     "sub", "resub", "subgift", "submysterygift", "giftpaidupgrade", "anongiftpaidupgrade",
     "raid", "membership", "giftMembershipPurchase", "giftMembershipRedeemed", "paidSticker",
+    # Made by Chatterbox from chat and stream info rather than sent by the platform.
+    "superchat", "cheer", "firstChatter", "chatMilestone", "viewerMilestone",
 }
+MAX_MILESTONE = 1_000_000
 
 
 def _as_float(v):
@@ -62,6 +68,11 @@ def sanitize_overlay(o):
     }
 
 
+def _milestone(value, default):
+    n = _as_float(value)
+    return max(0, min(MAX_MILESTONE, int(n))) if n is not None else default
+
+
 def sanitize_alerts(a):
     a = a or {}
     base = DEFAULT_SETTINGS["alerts"]
@@ -75,11 +86,12 @@ def sanitize_alerts(a):
         "duration": max(1500, min(30000, int(duration))) if duration is not None else base["duration"],
         "sound": bool(a.get("sound", base["sound"])),
         "volume": max(0.0, min(1.0, volume)) if volume is not None else base["volume"],
+        "chatMilestone": _milestone(a.get("chatMilestone"), base["chatMilestone"]),
+        "viewerMilestone": _milestone(a.get("viewerMilestone"), base["viewerMilestone"]),
     }
     if isinstance(types, list):
-        filtered = [t for t in types if t in ALERT_EVENT_TYPES]
-        if filtered:
-            sanitized["types"] = filtered
+        # An empty list is kept: every alert type switched off.
+        sanitized["types"] = [t for t in types if t in ALERT_EVENT_TYPES]
     return sanitized
 
 

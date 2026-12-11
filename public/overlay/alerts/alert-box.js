@@ -40,6 +40,8 @@ const iconPaths = {
   'mdi:diamond-stone': 'M3 9l4-5h10l4 5-9 11zM3 9h18M9 9l3 11 3-11',
   'mdi:cash': 'M3 6h18v12H3zm12 6a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
   'mdi:bell': 'M18 8a6 6 0 0 0-12 0c0 7-3 8-3 8h18s-3-1-3-8m-8 12a2 2 0 0 0 4 0',
+  'mdi:chat': 'M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l1.8-3.3A8.5 8.5 0 1 1 21 11.5zM8 12h.01m4 0h.01m4 0h.01',
+  'mdi:eye': 'M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zm10 3a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
 };
 
 const PRESETS = {
@@ -54,7 +56,13 @@ const PRESETS = {
   giftMembershipPurchase: { title: 'Gift Memberships', icon: 'mdi:gift' },
   giftMembershipRedeemed: { title: 'Membership Redeemed', icon: 'mdi:diamond-stone' },
   paidSticker: { title: 'Super Sticker', icon: 'mdi:cash' },
+  superchat: { title: 'Super Chat', icon: 'mdi:cash' },
+  cheer: { title: 'Cheer', icon: 'mdi:diamond-stone' },
+  firstChatter: { title: 'First-time Chatter', icon: 'mdi:chat' },
+  chatMilestone: { title: 'Chat Milestone', icon: 'mdi:chat' },
+  viewerMilestone: { title: 'Viewer Milestone', icon: 'mdi:eye' },
 };
+const countFormat = new Intl.NumberFormat();
 
 function presetFor(evt) {
   return PRESETS[evt.eventType] || { title: evt.eventType || 'Event', icon: 'mdi:bell' };
@@ -79,6 +87,16 @@ function mainLine(evt) {
       return `<span class="alert-author">${escapeHtml(evt.author)}</span> became a member!`;
     case 'paidSticker':
       return `<span class="alert-author">${escapeHtml(evt.author)}</span> sent a Super Sticker!`;
+    case 'superchat':
+      return `<span class="alert-author">${escapeHtml(evt.author)}</span> sent ${escapeHtml(evt.amount || 'a Super Chat')}!`;
+    case 'cheer':
+      return `<span class="alert-author">${escapeHtml(evt.author)}</span> cheered ${escapeHtml(evt.amount || 'Bits')}!`;
+    case 'firstChatter':
+      return `Say hi to <span class="alert-author">${escapeHtml(evt.author)}</span>!`;
+    case 'chatMilestone':
+      return `<span class="alert-count">${countFormat.format(data.count || 0)}</span> messages this stream!`;
+    case 'viewerMilestone':
+      return `<span class="alert-count">${countFormat.format(data.count || 0)}</span> watching!`;
     default:
       return `<span class="alert-author">${escapeHtml(evt.author)}</span> ${escapeHtml(evt.systemMessage || '')}`;
   }
@@ -114,6 +132,8 @@ function renderCard(evt) {
   const preset = presetFor(evt);
   const card = document.createElement('div');
   card.className = 'alert-card';
+  card.dataset.type = evt.eventType || '';
+  card.dataset.platform = evt.platform || '';
 
   const icon = document.createElement('div');
   icon.className = 'alert-icon';
@@ -146,7 +166,7 @@ function renderCard(evt) {
     sub.className = 'alert-sub';
     sub.textContent = evt.message;
     body.appendChild(sub);
-  } else if (evt.amount) {
+  } else if (evt.amount && evt.eventType !== 'superchat' && evt.eventType !== 'cheer') {
     const sub = document.createElement('div');
     sub.className = 'alert-sub';
     sub.textContent = evt.amount;
@@ -203,7 +223,7 @@ if (isPreview) {
   };
 } else {
   connectReconnectingWs((data) => {
-    if (data.type === 'event') enqueue(data.event);
+    if (data.type === 'event' || data.type === 'alert') enqueue(data.event);
     else if (data.type === 'settings') window.applyPreviewConfig(data.alerts);
   }, 2000, { path: '/ws?view=alerts' });
 }

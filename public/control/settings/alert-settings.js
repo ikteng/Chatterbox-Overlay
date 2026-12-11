@@ -7,6 +7,11 @@ const alertDuration = document.getElementById('opt-alerts-duration');
 const alertSound = document.getElementById('opt-alerts-sound');
 const alertVolume = document.getElementById('opt-alerts-volume');
 const alertVolumeLabel = document.getElementById('alert-volume-label');
+const alertTypeBoxes = [...document.querySelectorAll('#alert-types [data-alert-types]')];
+const chatMilestone = document.getElementById('opt-alerts-chat-milestone');
+const viewerMilestone = document.getElementById('opt-alerts-viewer-milestone');
+// Milestones are switched by their own numbers, so they always stay in `types`.
+const milestoneTypes = ['chatMilestone', 'viewerMilestone'];
 
 const setAlertPlaybackAvailable = createPreviewPlayback(
   document.getElementById('btn-pause-alert'), () => playAlertSample(true), 2200
@@ -16,6 +21,11 @@ const alertSamples = [
   { platform: 'twitch', eventType: 'raid', author: 'RaidLeader', data: { raidFromChannel: 'RaidLeader', raidViewerCount: 42 } },
   { platform: 'youtube', eventType: 'membership', author: 'PixelPilot', data: {} },
   { platform: 'youtube', eventType: 'paidSticker', author: 'Maple', amount: '$5.00', data: {} },
+  { platform: 'youtube', eventType: 'superchat', author: 'Juniper', amount: '$10.00', message: 'Love the stream!', data: {} },
+  { platform: 'twitch', eventType: 'cheer', author: 'BitBard', amount: '500 Bits', message: 'Cheer500 GG!', data: {} },
+  { platform: 'twitch', eventType: 'firstChatter', author: 'NewFace', message: 'hi! first time here', data: {} },
+  { platform: '', eventType: 'chatMilestone', author: '', data: { count: 1000 } },
+  { platform: '', eventType: 'viewerMilestone', author: '', data: { count: 250 } },
 ];
 let alertSampleIndex = 0;
 let alertEditorReady = false;
@@ -37,6 +47,9 @@ function readAlertSettings() {
     duration: Math.round((alertDuration.valueAsNumber || 6) * 1000),
     sound: alertSound.checked,
     volume: alertVolume.valueAsNumber,
+    types: alertTypeBoxes.filter(box => box.checked).flatMap(box => box.dataset.alertTypes.split(',')).concat(milestoneTypes),
+    chatMilestone: Math.max(0, Math.round(chatMilestone.valueAsNumber || 0)),
+    viewerMilestone: Math.max(0, Math.round(viewerMilestone.valueAsNumber || 0)),
   };
 }
 
@@ -52,7 +65,12 @@ alertForm.addEventListener('input', updateAlertPreview);
 alertPreview.addEventListener('load', updateAlertPreview);
 
 function playAlertSample(silent) {
-  const sample = alertSamples[alertSampleIndex % alertSamples.length];
+  // Only cycle through samples of the alert types that are switched on.
+  const settings = readAlertSettings();
+  const samples = alertSamples.filter(sample => settings.types.includes(sample.eventType)
+    && (!milestoneTypes.includes(sample.eventType) || settings[sample.eventType] > 0));
+  if (!samples.length) return;
+  const sample = samples[alertSampleIndex % samples.length];
   const accepted = alertPreview.contentWindow?.previewAlertEvent?.({
     ...sample, id: 'sample-alert-' + alertSampleIndex, timestamp: Date.now(),
   }, { silent });
@@ -77,6 +95,11 @@ const markAlertsChanged = wireSettingsForm(alertForm, alertNote, () => ({ alerts
   alertDuration.value = (alerts.duration ?? 6000) / 1000;
   alertSound.checked = alerts.sound !== false;
   alertVolume.value = alerts.volume ?? 0.5;
+  for (const box of alertTypeBoxes) {
+    box.checked = !Array.isArray(alerts.types) || box.dataset.alertTypes.split(',').some(type => alerts.types.includes(type));
+  }
+  chatMilestone.value = alerts.chatMilestone ?? 0;
+  viewerMilestone.value = alerts.viewerMilestone ?? 0;
   await alertTemplates.load(alerts.templateId);
   updateAlertPreview();
   alertEditorReady = true;

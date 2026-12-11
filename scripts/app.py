@@ -3,6 +3,7 @@ import json
 import os
 import sys
 import threading
+import time
 
 import aiohttp
 from aiohttp import web, WSMsgType
@@ -31,7 +32,7 @@ ADAPTER_CLASSES = {
 
 WS_MESSAGES = {
     "chat": {"chat", "event", "settings", "meta"},
-    "alerts": {"event", "settings"},
+    "alerts": {"event", "alert", "settings"},
     "template": {"settings"},
     # For any other overlay page that only needs viewer count and title.
     "meta": {"meta"},
@@ -48,6 +49,8 @@ stream_meta = {}
 meta_wakers = {}
 # Per-viewer comment counts for this connection: platform -> {viewer: (count, last ms)}.
 viewer_stats = {}
+# Highest chat / viewer milestone already announced (viewers: None until a baseline).
+milestones = {"chat": 0, "chatEvery": 0, "viewers": None, "viewersEvery": 0}
 
 
 def broadcast(msg_type, payload):
@@ -62,8 +65,54 @@ def broadcast(msg_type, payload):
 
 def wants_meta():
     # The control panel receives everything (messages is None) but does not
-    # show stream info, so it alone does not keep the poll running.
-    return any(not ws.closed and messages and "meta" in messages for ws, messages in ws_clients.items())
+    # show stream info, so it alone does not keep the poll running. An open
+    # alert box needs it only for viewer milestones.
+    viewer_goal = settings.get()["alerts"]["viewerMilestone"]
+    return any(
+        not ws.closed and messages and ("meta" in messages or (viewer_goal and "alert" in messages))
+        for ws, messages in ws_clients.items()
+    )
+
+
+def send_alert(event):
+    broadcast("alert", {"event": {"timestamp": int(time.time() * 1000), "data": {}, **event}})
+
+
+def alert_from_message(message, event_type):
+    return {**message, "id": f"{message.get('id')}:{event_type}", "eventType": event_type, "data": {}}
+
+
+def check_chat_milestone():
+    every = settings.get()["alerts"]["chatMilestone"]
+    total = sum(message_counts.values())
+    if not every:
+        return
+    reached = total // every * every
+    if every != milestones["chatEvery"] or reached < milestones["chat"]:
+        # Newly switched on, changed, or counts restarted after a reconnect:
+        # start from here instead of announcing messages already sent.
+        milestones["chat"], milestones["chatEvery"] = reached, every
+    elif reached > milestones["chat"]:
+        milestones["chat"] = reached
+        send_alert({"id": f"chat-milestone-{reached}", "eventType": "chatMilestone", "platform": "",
+                    "author": "", "data": {"count": reached}})
+
+
+def check_viewer_milestone():
+    every = settings.get()["alerts"]["viewerMilestone"]
+    live = [m["viewers"] for m in stream_meta.values() if m and m.get("live") and isinstance(m.get("viewers"), int)]
+    if not every or not live:
+        milestones["viewers"] = None
+        return
+    reached = sum(live) // every * every
+    # The first reading after connecting is a baseline, not an alert; after
+    # that only new highs are announced, so dips and recoveries stay quiet.
+    if milestones["viewers"] is None or every != milestones["viewersEvery"]:
+        milestones["viewers"], milestones["viewersEvery"] = reached, every
+    elif reached > milestones["viewers"]:
+        milestones["viewers"] = reached
+        send_alert({"id": f"viewer-milestone-{reached}", "eventType": "viewerMilestone", "platform": "",
+                    "author": "", "data": {"count": reached}})
 
 
 def wake_meta_polls():
@@ -96,6 +145,7 @@ async def poll_meta(platform, adapter):
                 if meta is not None and adapters.get(platform) is adapter and meta != stream_meta.get(platform):
                     stream_meta[platform] = meta
                     broadcast("meta", {"platform": platform, "meta": meta})
+                    check_viewer_milestone()
             try:
                 await asyncio.wait_for(waker.wait(), META_INTERVAL)
             except asyncio.TimeoutError:
@@ -119,9 +169,14 @@ async def start_adapter(platform, url):
             return
         message_counts[platform] = message_counts.get(platform, 0) + 1
         message["stats"] = note_viewer(platform, message)
+        check_chat_milestone()
         if settings.is_blocked(message):
             return
         broadcast("chat", {"message": message, "count": message_counts[platform]})
+        if message.get("isPaid"):
+            send_alert(alert_from_message(message, "superchat" if platform == "youtube" else "cheer"))
+        if message.get("isFirstTime"):
+            send_alert(alert_from_message(message, "firstChatter"))
 
     def on_event(event):
         if adapters.get(platform) is not adapter or settings.is_blocked(event):
@@ -166,6 +221,7 @@ async def stop_adapter(platform):
             waker.set()
         if stream_meta.pop(platform, None) is not None:
             broadcast("meta", {"platform": platform, "meta": None})
+            check_viewer_milestone()
         set_source_status(platform, "stopped", "Disconnected")
 
 
@@ -210,6 +266,7 @@ async def handle_post_settings(request):
         return web.json_response({"error": str(err)}, status=400)
     latest = settings.get()
     broadcast("settings", {"overlay": latest["overlay"], "alerts": latest["alerts"]})
+    wake_meta_polls()  # a viewer milestone may have just been switched on
     return web.json_response(updated)
 
 
@@ -305,8 +362,8 @@ async def handle_ws(request):
             if "meta" in WS_MESSAGES[view]:
                 for platform, meta in stream_meta.items():
                     await ws.send_json({"type": "meta", "platform": platform, "meta": meta})
-                if any(platform not in stream_meta for platform in adapters):
-                    wake_meta_polls()
+            if wants_meta() and any(platform not in stream_meta for platform in adapters):
+                wake_meta_polls()
         elif view == "control":
             await ws.send_json({
                 "type": "sources",
